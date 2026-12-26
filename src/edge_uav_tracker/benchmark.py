@@ -1,0 +1,154 @@
+"""CLI benchmark runner with deterministic scenarios, p95/p99 latency budget, and CI regression gate."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import platform
+import time
+from dataclasses import asdict
+from pathlib import Path
+
+from .metrics import evaluate_mot
+from .simulator import ScenarioConfig, generate_scenario
+from .tracker import MultiObjectTracker, TrackerConfig
+
+DEFAULT_SCENARIOS: tuple[ScenarioConfig, ...] = (
+    ScenarioConfig(
+        name="nominal_patrol",
+        seed=42,
+        num_frames=120,
+        num_targets=8,
+        pos_noise_px=2.0,
+        dropout_prob=0.05,
+        occlusion_prob=0.02,
+        clutter_rate=1.0,
+    ),
+    ScenarioConfig(
+        name="degraded_clutter_occlusion",
+        seed=1337,
+        num_frames=120,
+        num_targets=10,
+        pos_noise_px=3.5,
+        dropout_prob=0.10,
+        occlusion_prob=0.05,
+        occlusion_len=4,
+        clutter_rate=3.0,
+    ),
+    ScenarioConfig(
+        name="dense_swarm_stress",
+        seed=2026,
+        num_frames=120,
+        num_targets=16,
+        pos_noise_px=3.0,
+        dropout_prob=0.08,
+        occlusion_prob=0.04,
+        occlusion_len=4,
+        clutter_rate=2.5,
+    ),
+)
+
+
+def _percentile(sorted_vals: list[float], pct: float) -> float:
+    if not sorted_vals:
+        return 0.0
+    idx = min(len(sorted_vals) - 1, max(0, int(round((pct / 100.0) * (len(sorted_vals) - 1)))))
+    return sorted_vals[idx]
+
+
+def run_benchmark(
+    scenarios: tuple[ScenarioConfig, ...] = DEFAULT_SCENARIOS,
+    *,
+    p99_budget_ms: float = 15.0,
+    min_mean_mota: float = 0.70,
+    min_mean_idf1: float = 0.75,
+) -> dict[str, object]:
+    scenario_reports = []
+    for sc in scenarios:
+        frames = generate_scenario(sc)
+        tracker = MultiObjectTracker(TrackerConfig())
+        gt_seq = []
+        pred_seq = []
+        latencies_ms: list[float] = []
+
+        for fr in frames:
+            t0 = time.perf_counter()
+            preds = tracker.step(fr.detections)
+            dt_ms = (time.perf_counter() - t0) * 1000.0
+            latencies_ms.append(dt_ms)
+            gt_seq.append(fr.gt_boxes)
+            pred_seq.append(preds)
+
+        lat_sorted = sorted(latencies_ms)
+        summary = evaluate_mot(gt_seq, pred_seq)
+        scenario_reports.append(
+            {
+                "scenario": sc.name,
+                "seed": sc.seed,
+                "num_frames": sc.num_frames,
+                "num_targets": sc.num_targets,
+                "metrics": asdict(summary),
+                "latency_ms": {
+                    "p50": round(_percentile(lat_sorted, 50.0), 3),
+                    "p95": round(_percentile(lat_sorted, 95.0), 3),
+                    "p99": round(_percentile(lat_sorted, 99.0), 3),
+                    "max": round(lat_sorted[-1], 3),
+                },
+            }
+        )
+
+    mean_mota = round(sum(r["metrics"]["mota"] for r in scenario_reports) / len(scenario_reports), 4)
+    mean_idf1 = round(sum(r["metrics"]["idf1"] for r in scenario_reports) / len(scenario_reports), 4)
+    worst_p99 = round(max(r["latency_ms"]["p99"] for r in scenario_reports), 3)
+    total_idsw = sum(r["metrics"]["id_switches"] for r in scenario_reports)
+
+    gate_pass = (
+        mean_mota >= min_mean_mota
+        and mean_idf1 >= min_mean_idf1
+        and worst_p99 <= p99_budget_ms
+    )
+
+    return {
+        "benchmark": "edge-uav-tracker-rt",
+        "python": platform.python_version(),
+        "machine": platform.machine(),
+        "synthetic_only": True,
+        "gates": {
+            "min_mean_mota": min_mean_mota,
+            "min_mean_idf1": min_mean_idf1,
+            "p99_budget_ms": p99_budget_ms,
+            "passed": gate_pass,
+        },
+        "aggregate": {
+            "mean_mota": mean_mota,
+            "mean_idf1": mean_idf1,
+            "total_id_switches": total_idsw,
+            "worst_p99_ms": worst_p99,
+        },
+        "scenarios": scenario_reports,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Run deterministic edge-uav-tracker-rt benchmark.")
+    parser.add_argument("--out", type=Path, default=None, help="Optional JSON receipt output path.")
+    parser.add_argument("--p99-budget-ms", type=float, default=15.0)
+    parser.add_argument("--min-mota", type=float, default=0.70)
+    parser.add_argument("--min-idf1", type=float, default=0.75)
+    args = parser.parse_args(argv)
+
+    receipt = run_benchmark(
+        p99_budget_ms=args.p99_budget_ms,
+        min_mean_mota=args.min_mota,
+        min_mean_idf1=args.min_idf1,
+    )
+    payload = json.dumps(receipt, indent=2, sort_keys=False)
+    if args.out is not None:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(payload + "\n", encoding="utf-8")
+    print(payload)
+    return 0 if receipt["gates"]["passed"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
