@@ -22,6 +22,9 @@ jobs:
       - name: Run deterministic MOT + Re-ID ablation + p99 latency gate
         run: python -m edge_uav_tracker.benchmark --out results/ci_receipt.json --p99-budget-ms 15.0 --min-mota 0.70 --min-idf1 0.75
 
+      - name: Export standalone drone tracking studio
+        run: drone-tracking-studio export --out results/drone-tracking-demo.html
+
   rust-rt-core:
     runs-on: ubuntu-latest
     steps:

@@ -1,4 +1,53 @@
-# edge-uav-tracker-rt
+# Drone Tracking Studio
+
+An interactive application that follows multiple objects in aerial scenes and keeps their identities through occlusions and crossing paths. Compare two tracking methods side by side, draw an area to monitor, and inspect individual objects.
+
+```bash
+pip install -e .
+drone-tracking-studio serve
+```
+
+Open `http://127.0.0.1:8766`. Python 3.11 or later is required; the application has no third-party runtime dependencies.
+
+- **Explore difficult scenes:** change the number of objects, missed detections, and false detections.
+- **Compare tracking methods:** run motion-only and appearance-assisted tracking on exactly the same detections.
+- **Monitor an area:** draw a rectangle to see current occupancy and entries, or click an object to inspect its track.
+- **Bring your own data:** import detections from another detector and overlay the resulting tracks on a local video.
+- **Share the result:** export tracks as CSV or save a standalone HTML demo that works offline.
+
+```bash
+drone-tracking-studio export --out drone-tracking-demo.html
+drone-tracking-studio sample --out sample-detections.json
+drone-tracking-studio export --input sample-detections.json --out custom-demo.html
+```
+
+## Import format
+
+```json
+{
+  "width": 1280,
+  "height": 720,
+  "fps": 20,
+  "frames": [
+    {
+      "detections": [
+        {"bbox": [100, 120, 140, 150], "score": 0.92}
+      ]
+    },
+    {
+      "detections": [
+        {"bbox": [105, 120, 145, 150], "score": 0.90}
+      ]
+    }
+  ]
+}
+```
+
+Bounding boxes are pixel coordinates `[x1, y1, x2, y2]`. Each detection can include an optional 16-dimensional `embedding`; without embeddings, both views use motion only. To calculate accuracy metrics, add a `ground_truth` list to every frame, with objects containing an `id` and a `bbox`. Otherwise, accuracy metrics are shown as unavailable. Imports support up to 300 frames and 80 detections per frame.
+
+The studio tracks existing detections; it does not detect objects in raw video. Attached videos remain in the browser and are not included in exported files. Use a constant-frame-rate video whose first frame matches the first detection frame.
+
+## Tracking engine
 
 Deterministic, zero-dependency real-time multi-object perception and tracking benchmark for degraded synthetic aerial streams (sensor noise, occlusions, clutter, crossing trajectories, and appearance Re-ID).
 
