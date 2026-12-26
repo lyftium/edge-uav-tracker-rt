@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drone Tracking Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1118;--panel:#131d28;--line:#29394a;--text:#edf3f8;--muted:#a4b3c2;--accent:#58d6c0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 28px;border-bottom:1px solid var(--line)}
+h1{font-size:26px;margin:0;letter-spacing:-.5px}h2{font-size:15px;margin:0 0 12px}p{margin:4px 0;color:var(--muted)}
+main{display:grid;grid-template-columns:270px minmax(0,1fr);gap:18px;padding:18px 28px;max-width:1700px;margin:auto}
+aside,.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+label{display:block;color:var(--muted);margin:12px 0 4px}input,select,button{font:inherit;color:var(--text);background:#0c141e;border:1px solid var(--line);border-radius:7px;padding:7px 9px}
+input:not([type=checkbox]),select{width:100%}button{cursor:pointer;background:#223247}button:hover{background:#2d425b}button:disabled{opacity:.5;cursor:wait}
+.primary{width:100%;margin-top:14px;background:#147e70;border-color:#21998a;font-weight:600}
+hr{border:0;border-top:1px solid var(--line);margin:20px 0}a{color:#8bc5ff}
+.hidden{display:none!important}.views{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.viewhead{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.viewhead span{color:var(--muted);font-size:12px}
+canvas{display:block;width:100%;background:#17251f;border-radius:8px;touch-action:none}
+.stats{display:flex;gap:16px;margin-top:10px;flex-wrap:wrap}.stats b{display:block;font-size:20px}.stats span{font-size:12px;color:var(--muted)}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}.toolbar input[type=range]{flex:1;min-width:140px;padding:0}.toolbar select{width:auto}
+.check{display:flex;align-items:center;gap:6px;margin:0}.bottom{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.badge{border:1px solid var(--line);border-radius:20px;padding:5px 12px;color:var(--muted)}
+small{display:block;color:var(--muted);margin-top:7px}#error{color:#ff8b8b;margin-top:10px;white-space:pre-wrap}
+.buttons{display:flex;gap:8px;flex-wrap:wrap}canvas.drawing{cursor:crosshair}
+@media(max-width:1000px){main{grid-template-columns:1fr;padding:12px}header{padding:16px;align-items:flex-start;flex-direction:column}}
+@media(max-width:650px){.views,.bottom{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<div><h1>Drone Tracking Studio</h1><p>Follow multiple objects through occlusions and crossing paths, and monitor activity in a selected area.</p></div>
+<div class="badge" id="mode"></div>
+</header>
+<main>
+<aside>
+<div id="offline" class="hidden">
+<h2>Recorded scenes</h2><label for="recorded">Scene</label><select id="recorded"></select>
+</div>
+<div id="live">
+<h2>Create a scene</h2>
+<label for="scenario">Scenario</label>
+<select id="scenario">
+<option value="crossing_reid_stress">Crossing objects</option>
+<option value="nominal_patrol">Clear patrol</option>
+<option value="degraded_clutter_occlusion">Occlusions and false detections</option>
+<option value="dense_swarm_stress">Dense scene</option>
+</select>
+<label for="targets">Number of objects</label><input id="targets" type="number" min="1" max="24" value="10">
+<label for="dropout">Missed detections (%)</label><input id="dropout" type="number" min="0" max="80" value="6">
+<label for="clutter">False detections per frame (average)</label><input id="clutter" type="number" min="0" max="8" step=".5" value="2">
+<label for="seed">Random seed</label><input id="seed" type="number" min="0" max="2147483647" value="31415">
+<label for="maxAge">Frames to retain a lost track</label><input id="maxAge" type="number" min="1" max="30" value="8">
+<button class="primary" id="run">Run scene</button>
+<hr>
+<h2>Use your own detections</h2>
+<label for="detectionsFile">Detection sequence (JSON)</label><input id="detectionsFile" type="file" accept=".json,application/json">
+<button class="primary" id="import">Track imported detections</button>
+<small><a href="/sample.json" download="sample-detections.json">Download an example file</a></small>
+<details style="margin-top:16px">
+<summary>Import a MOTChallenge sequence</summary>
+<label for="motInfo">Sequence metadata (seqinfo.ini)</label><input id="motInfo" type="file" accept=".ini,.txt">
+<label for="motDet">Detections (det/det.txt)</label><input id="motDet" type="file" accept=".txt,.csv">
+<label for="motGt">Optional annotations (gt/gt.txt)</label><input id="motGt" type="file" accept=".txt,.csv">
+<label for="motStart">First frame</label><input id="motStart" type="number" min="1" value="1">
+<label for="motCount">Number of frames</label><input id="motCount" type="number" min="1" max="300" value="300">
+<label for="motConfidence">Confidence for unscored detections (optional)</label><input id="motConfidence" type="number" min="0" max="1" step=".05" placeholder="Required only for scores of -1">
+<button class="primary" id="motImport">Track MOTChallenge sequence</button>
+</details>
+</div>
+<hr>
+<h2>Overlay a local video</h2>
+<label for="videoFile">Video matching the detection sequence</label><input id="videoFile" type="file" accept="video/*">
+<small>The video stays in your browser. Its first frame is aligned with the first detection frame.</small>
+<div class="buttons" style="margin-top:8px"><button id="clearVideo">Remove video</button></div>
+<div id="error" role="alert"></div>
+<hr>
+<h2>Export</h2>
+<div class="buttons"><button id="saveHtml">Offline demo</button><button id="saveCsv">Track CSV</button><button id="saveMot">MOTChallenge tracks</button></div>
+<small>Exported files contain tracking data, not the attached video.</small>
+</aside>
+<div>
+<section class="card" style="margin-bottom:12px">
+<div class="viewhead"><h2 id="title"></h2><span id="source"></span></div>
+<div class="toolbar">
+<button id="play">Play</button><button id="previous" aria-label="Previous frame">‹</button>
+<input id="timeline" type="range" min="0" value="0" aria-label="Frame timeline">
+<button id="next" aria-label="Next frame">›</button><span id="time"></span>
+<select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+</div>
+<div class="toolbar" style="margin-bottom:0">
+<label class="check"><input type="checkbox" id="trails" checked> Trails</label>
+<label class="check"><input type="checkbox" id="detections"> Detections</label>
+<label class="check"><input type="checkbox" id="truth"> Reference objects</label>
+<button id="drawZone">Draw monitoring zone</button><button id="clearZone">Clear zone</button>
+</div>
+</section>
+<div class="views">
+<section class="card"><div class="viewhead"><h2>Motion + appearance</h2><span id="appearanceCount"></span></div><canvas id="appearance" width="1280" height="720" aria-label="Tracking with motion and appearance"></canvas><div class="stats" id="appearanceStats"></div></section>
+<section class="card"><div class="viewhead"><h2>Motion only</h2><span id="motionCount"></span></div><canvas id="motion" width="1280" height="720" aria-label="Tracking with motion only"></canvas><div class="stats" id="motionStats"></div></section>
+</div>
+<div class="bottom">
+<section class="card"><h2>Monitoring zone</h2><p id="zoneInfo"></p><p>Draw a rectangle on either view to count objects entering the same area in both trackers.</p></section>
+<section class="card"><h2>Selected object</h2><p id="selection">Click a tracked object to inspect it. Dashed boxes indicate that the tracker is predicting a temporarily undetected object.</p></section>
+</div>
+<section class="card" id="importDetails" style="margin-top:12px"><h2>Imported sequence</h2><p id="importInfo"></p></section>
+</div>
+</main>
+<video id="video" class="hidden" muted playsinline preload="auto"></video>
+<script id="data" type="application/json">__STUDIO_DATA__</script>
+<script>
+"use strict";
+const initial=JSON.parse(document.getElementById("data").textContent);
+const $=id=>document.getElementById(id);
+const modes=["appearance","motion"];
+const presets={
+ crossing_reid_stress:{targets:10,dropout:6,clutter:2,seed:31415},
+ nominal_patrol:{targets:8,dropout:5,clutter:1,seed:42},
+ degraded_clutter_occlusion:{targets:10,dropout:10,clutter:3,seed:1337},
+ dense_swarm_stress:{targets:16,dropout:8,clutter:2.5,seed:2026}
+};
+let replay=initial.replays[0],index=0,playing=false,last=null,clock=0;
+let zone=[.35,.3,.65,.7],drawing=false,drag=null,selected=null,videoUrl=null;
+const video=$("video");
+const center=b=>[(b[0]+b[2])/2,(b[1]+b[3])/2];
+const color=id=>`hsl(${(id*137.508)%360} 85% 65%)`;
+
+function pause(){playing=false;$("play").textContent="Play";last=null;video.pause();}
+function load(data){
+ pause();replay=data;index=0;selected=null;drag=null;drawing=false;
+ for(const m of modes){
+   const c=$(m);c.width=replay.width;c.height=replay.height;
+   c.style.aspectRatio=`${replay.width} / ${replay.height}`;
+   c.classList.remove("drawing");
+ }
+ $("timeline").max=String(replay.frames.length-1);
+ $("title").textContent=replay.title;
+ const ir=replay.import_report;
+ $("importDetails").classList.toggle("hidden",!ir);
+ if(ir)$("importInfo").textContent=`Frames ${ir.start_frame}–${ir.end_frame} of ${ir.sequence_frames}. Clipped boxes: ${ir.clipped_boxes}. Boxes outside the image: ${ir.outside_boxes}. Ignored annotations: ${ir.ignored_annotations}. Lower-confidence detections discarded above the per-frame limit: ${ir.discarded_low_score_detections}. Detections assigned a fallback confidence: ${ir.unscored_detections}. An attached video must begin at the first imported frame.`;
+ $("source").textContent=replay.source==="synthetic"?"Synthetic scene with illustrative background":
+   (replay.has_appearance?"Imported detection sequence":"Imported detections without appearance descriptors; both views use motion only");
+ resetSelection();render();
+}
+function resetSelection(){
+ $("selection").textContent="Click a tracked object to inspect it. Dashed boxes indicate that the tracker is predicting a temporarily undetected object.";
+}
+function background(ctx){
+ const w=replay.width,h=replay.height;
+ if(videoUrl&&video.readyState>=2){ctx.drawImage(video,0,0,w,h);return;}
+ ctx.fillStyle="#17251f";ctx.fillRect(0,0,w,h);
+ if(replay.source!=="synthetic")return;
+ ctx.save();ctx.scale(w/1280,h/720);
+ const fields=[[0,0,360,250,"#20352b"],[380,0,390,250,"#293b2c"],[790,0,490,250,"#1d3029"],
+ [0,290,360,430,"#26382b"],[380,290,390,430,"#1c3028"],[790,290,490,430,"#293a2d"]];
+ for(const [x,y,fw,fh,c] of fields){ctx.fillStyle=c;ctx.fillRect(x,y,fw,fh);}
+ ctx.strokeStyle="#465047";ctx.lineWidth=34;
+ ctx.beginPath();ctx.moveTo(0,270);ctx.lineTo(1280,270);ctx.moveTo(370,0);ctx.lineTo(370,720);ctx.moveTo(780,0);ctx.lineTo(780,720);ctx.stroke();
+ ctx.strokeStyle="#777b68";ctx.lineWidth=2;ctx.setLineDash([16,16]);
+ ctx.beginPath();ctx.moveTo(0,270);ctx.lineTo(1280,270);ctx.stroke();ctx.setLineDash([]);
+ for(let i=0;i<18;i++){
+   const x=(i*173+65)%1240,y=(i*97+40)%680;
+   ctx.fillStyle="#314236";ctx.fillRect(x,y,48+(i%3)*15,32+(i%2)*18);
+ }
+ ctx.restore();
+}
+function inside(b){
+ if(!zone)return false;
+ const [x,y]=center(b);
+ return x>=zone[0]*replay.width&&x<=zone[2]*replay.width&&y>=zone[1]*replay.height&&y<=zone[3]*replay.height;
+}
+function zoneStats(mode){
+ const entered=new Set();let entries=0;
+ let previous=new Set();
+ for(let i=0;i<=index;i++){
+   const current=new Set();
+   for(const t of replay.modes[mode].frames[i]){
+     if(inside(t.bbox)){
+       current.add(t.id);
+       if(!previous.has(t.id))entries++;
+       entered.add(t.id);
+     }
+   }
+   // Preserve membership while a track is temporarily absent.
+   const visible=new Set(replay.modes[mode].frames[i].map(t=>t.id));
+   for(const id of previous)if(!visible.has(id))current.add(id);
+   previous=current;
+ }
+ return {entries,unique:entered.size,current:replay.modes[mode].frames[index].filter(t=>inside(t.bbox)).length};
+}
+function stats(mode){
+ const root=$(mode+"Stats");root.replaceChildren();
+ const m=replay.modes[mode].metrics;
+ const values=m?[["MOTA",(m.mota*100).toFixed(1)+"%"],["IDF1",(m.idf1*100).toFixed(1)+"%"],["ID switches",String(m.id_switches)]]:
+ [["Reference metrics","Unavailable"]];
+ for(const [name,value] of values){
+   const div=document.createElement("div"),b=document.createElement("b"),s=document.createElement("span");
+   b.textContent=value;s.textContent=name;div.append(b,s);root.append(div);
+ }
+}
+function render(sync=true){
+ $("timeline").value=String(index);
+ $("time").textContent=`${index+1} / ${replay.frames.length} · ${(index/replay.fps).toFixed(2)} s`;
+ if(sync&&videoUrl&&video.readyState>=1){
+   const target=index/replay.fps;
+   if(Math.abs(video.currentTime-target)>.5/replay.fps)video.currentTime=Math.min(target,Number.isFinite(video.duration)?video.duration:target);
+ }
+ const scale=Math.max(replay.width/1280,replay.height/720);
+ for(const mode of modes){
+   const c=$(mode),ctx=c.getContext("2d");background(ctx);
+   const tracks=replay.modes[mode].frames[index];
+   $(mode+"Count").textContent=tracks.length+" active tracks";
+   if($("truth").checked){
+     ctx.strokeStyle="#e5e7eb";ctx.lineWidth=1.5*scale;ctx.setLineDash([3*scale,3*scale]);
+     for(const g of replay.frames[index].ground_truth){const [x1,y1,x2,y2]=g.bbox;ctx.strokeRect(x1-3,y1-3,x2-x1+6,y2-y1+6);}
+     ctx.setLineDash([]);
+   }
+   if($("detections").checked){
+     ctx.strokeStyle="#8bc5ff";ctx.lineWidth=1.5*scale;
+     for(const d of replay.frames[index].detections){const [x,y]=center(d.bbox);ctx.beginPath();ctx.arc(x,y,4*scale,0,2*Math.PI);ctx.stroke();}
+   }
+   for(const t of tracks){
+     const col=color(t.id),[x1,y1,x2,y2]=t.bbox;
+     if($("trails").checked){
+       ctx.strokeStyle=col;ctx.globalAlpha=.65;ctx.lineWidth=2*scale;ctx.beginPath();let started=false;
+       for(let i=Math.max(0,index-24);i<=index;i++){
+         const p=replay.modes[mode].frames[i].find(v=>v.id===t.id);
+         if(!p){started=false;continue;}
+         const [x,y]=center(p.bbox);
+         if(started)ctx.lineTo(x,y);else{ctx.moveTo(x,y);started=true;}
+       }
+       ctx.stroke();ctx.globalAlpha=1;
+     }
+     ctx.strokeStyle=col;ctx.lineWidth=(selected&&selected.mode===mode&&selected.id===t.id?4:2)*scale;
+     ctx.setLineDash(t.coasting?[6*scale,4*scale]:[]);
+     ctx.strokeRect(x1,y1,x2-x1,y2-y1);ctx.setLineDash([]);
+     ctx.font=`600 ${14*scale}px system-ui`;
+     const label="#"+t.id,tw=ctx.measureText(label).width;
+     const ly=Math.max(17*scale,y1-4*scale);
+     ctx.fillStyle="rgba(8,14,20,.8)";ctx.fillRect(x1,ly-14*scale,tw+6*scale,17*scale);
+     ctx.fillStyle=col;ctx.fillText(label,x1+3*scale,ly);
+   }
+   let z=zone;
+   if(drag&&drag.mode===mode)z=normalize(drag.start,drag.end);
+   if(z){
+     ctx.fillStyle="rgba(255,205,100,.10)";ctx.strokeStyle="#ffcd64";ctx.lineWidth=2*scale;
+     ctx.fillRect(z[0]*replay.width,z[1]*replay.height,(z[2]-z[0])*replay.width,(z[3]-z[1])*replay.height);
+     ctx.strokeRect(z[0]*replay.width,z[1]*replay.height,(z[2]-z[0])*replay.width,(z[3]-z[1])*replay.height);
+   }
+   stats(mode);
+ }
+ if(zone){
+   const a=zoneStats("appearance"),b=zoneStats("motion");
+   $("zoneInfo").textContent=`Motion + appearance: ${a.current} inside, ${a.entries} entries (${a.unique} unique tracks). Motion only: ${b.current} inside, ${b.entries} entries (${b.unique} unique tracks). Counts start at the first frame; a track first seen inside the zone counts as an entry.`;
+ }else $("zoneInfo").textContent="No monitoring zone selected.";
+ if(selected){
+   const t=replay.modes[selected.mode].frames[index].find(t=>t.id===selected.id);
+   const name=selected.mode==="appearance"?"Motion + appearance":"Motion only";
+   $("selection").textContent=t?`${name}, track #${t.id}: center (${center(t.bbox).map(v=>v.toFixed(1)).join(", ")}) px. ${t.coasting?"Temporarily undetected; position is predicted.":"Updated by a detection."} Last detection confidence: ${(t.score*100).toFixed(0)}%.`:
+   `${name}, track #${selected.id} is not visible in this frame.`;
+ }
+}
+function point(e,c){
+ const r=c.getBoundingClientRect();
+ return [Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))];
+}
+function normalize(a,b){return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];}
+for(const mode of modes){
+ const c=$(mode);
+ c.addEventListener("pointerdown",e=>{
+   const p=point(e,c);
+   if(drawing){pause();drag={mode,start:p,end:p};c.setPointerCapture(e.pointerId);return;}
+   const x=p[0]*replay.width,y=p[1]*replay.height;
+   const hits=replay.modes[mode].frames[index].filter(t=>x>=t.bbox[0]-5&&x<=t.bbox[2]+5&&y>=t.bbox[1]-5&&y<=t.bbox[3]+5);
+   hits.sort((a,b)=>Math.hypot(center(a.bbox)[0]-x,center(a.bbox)[1]-y)-Math.hypot(center(b.bbox)[0]-x,center(b.bbox)[1]-y));
+   selected=hits.length?{mode,id:hits[0].id}:null;
+   if(!selected)resetSelection();render();
+ });
+ c.addEventListener("pointermove",e=>{if(drag&&drag.mode===mode){drag.end=point(e,c);render(false);}});
+ c.addEventListener("pointerup",e=>{
+   if(!drag||drag.mode!==mode)return;
+   const z=normalize(drag.start,point(e,c));drag=null;
+   if(z[2]-z[0]>.01&&z[3]-z[1]>.01)zone=z;
+   drawing=false;$("drawZone").textContent="Draw monitoring zone";
+   for(const m of modes)$(m).classList.remove("drawing");
+   render();
+ });
+ c.addEventListener("pointercancel",()=>{drag=null;render();});
+}
+$("drawZone").onclick=()=>{
+ drawing=!drawing;$("drawZone").textContent=drawing?"Cancel drawing":"Draw monitoring zone";
+ for(const m of modes)$(m).classList.toggle("drawing",drawing);
+};
+$("clearZone").onclick=()=>{zone=null;render();};
+function seek(i){pause();index=Math.max(0,Math.min(replay.frames.length-1,i));render();}
+$("timeline").oninput=()=>seek(Number($("timeline").value));
+$("previous").onclick=()=>seek(index-1);
+$("next").onclick=()=>seek(index+1);
+for(const id of ["trails","detections","truth"])$(id).onchange=()=>render();
+$("play").onclick=()=>{
+ if(playing){pause();return;}
+ if(index>=replay.frames.length-1)index=0;
+ playing=true;clock=index/replay.fps;last=null;$("play").textContent="Pause";render();
+};
+$("speed").onchange=()=>{video.playbackRate=Number($("speed").value);};
+function tick(now){
+ if(playing){
+   if(last!==null)clock+=(now-last)/1000*Number($("speed").value);
+   last=now;
+   const next=Math.floor(clock*replay.fps+1e-8);
+   if(next!==index){
+     index=Math.min(replay.frames.length-1,next);
+     if(index===replay.frames.length-1)pause();
+     render();
+   }
+ }
+ requestAnimationFrame(tick);
+}
+function numeric(id){
+ const raw=$(id).value.trim();
+ if(!raw)throw new Error("Please fill in "+$(id).labels[0].textContent.toLowerCase()+".");
+ return Number(raw);
+}
+$("scenario").onchange=()=>{
+ const p=presets[$("scenario").value];
+ for(const k of Object.keys(p))$(k).value=String(p[k]);
+};
+async function submit(build){
+ $("error").textContent="";$("run").disabled=true;$("import").disabled=true;
+ try{
+   const options=await build();
+   const response=await fetch("/api/track",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(options)});
+   const result=await response.json();
+   if(!response.ok)throw new Error(result.error||"Unable to process scene");
+   clearVideo();load(result);
+ }catch(e){$("error").textContent=e.message;}
+ finally{$("run").disabled=false;$("import").disabled=false;}
+}
+$("run").onclick=()=>submit(()=>({
+ scenario:$("scenario").value,targets:numeric("targets"),dropout:numeric("dropout")/100,
+ clutter:numeric("clutter"),seed:numeric("seed"),max_age:numeric("maxAge")
+}));
+$("import").onclick=()=>submit(async()=>{
+ const f=$("detectionsFile").files[0];if(!f)throw new Error("Choose a JSON detection file first.");
+ if(f.size>7900000)throw new Error("Detection file is too large.");
+ return {sequence:JSON.parse(await f.text()),max_age:numeric("maxAge")};
+});
+$("motImport").onclick=()=>submit(async()=>{
+ async function read(id,required=true){
+   const f=$(id).files[0];
+   if(!f){if(required)throw new Error("Choose "+$(id).labels[0].textContent+".");return null;}
+   if(f.size>2500000)throw new Error("Each browser-uploaded MOTChallenge file must be under 2.5 MB. Use the command line for larger files.");
+   return await f.text();
+ }
+ const mot={seqinfo:await read("motInfo"),detections:await read("motDet"),start_frame:numeric("motStart"),max_frames:numeric("motCount")};
+ const gt=await read("motGt",false);
+ if(gt!==null)mot.ground_truth=gt;
+ if($("motConfidence").value.trim()!=="")mot.unscored_confidence=numeric("motConfidence");
+ const result={mot,max_age:numeric("maxAge")};
+ if(new TextEncoder().encode(JSON.stringify(result)).length>8000000)throw new Error("Combined upload exceeds 8 MB. Use the command line for larger files.");
+ return result;
+});
+function clearVideo(){
+ pause();video.removeAttribute("src");video.load();
+ if(videoUrl)URL.revokeObjectURL(videoUrl);
+ videoUrl=null;$("videoFile").value="";
+}
+$("clearVideo").onclick=()=>{clearVideo();render();};
+$("videoFile").onchange=()=>{
+ const f=$("videoFile").files[0];if(!f)return;
+ pause();if(videoUrl)URL.revokeObjectURL(videoUrl);
+ videoUrl=URL.createObjectURL(f);video.src=videoUrl;video.load();$("error").textContent="";
+};
+video.addEventListener("loadedmetadata",()=>render());
+video.addEventListener("loadeddata",()=>render());
+video.addEventListener("seeked",()=>render(false));
+video.addEventListener("error",()=>{if(videoUrl){$("error").textContent="This browser cannot play the selected video.";}});
+function download(content,name,type){
+ const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement("a");
+ a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+$("saveCsv").onclick=()=>{
+ const rows=["mode,frame,time_s,track_id,x1,y1,x2,y2,predicted_without_detection"];
+ for(const mode of modes)replay.modes[mode].frames.forEach((tracks,i)=>{
+   for(const t of tracks)rows.push([mode,i,(i/replay.fps).toFixed(4),t.id,...t.bbox,t.coasting].join(","));
+ });
+ download(rows.join("\n")+"\n","tracks.csv","text/csv");
+};
+$("saveMot").onclick=()=>{
+ const start=replay.import_report?replay.import_report.start_frame:1;
+ const rows=[];
+ replay.modes.appearance.frames.forEach((tracks,i)=>{
+   for(const t of tracks){
+     const [x1,y1,x2,y2]=t.bbox;
+     rows.push([start+i,t.id,x1,y1,(x2-x1).toFixed(2),(y2-y1).toFixed(2),t.score,-1,-1,-1].join(","));
+   }
+ });
+ download(rows.length?rows.join("\n")+"\n":"","mot-tracks.txt","text/plain");
+}; 
+$("saveHtml").onclick=()=>{
+ const doc=document.documentElement.cloneNode(true);
+ doc.querySelector("#data").textContent=JSON.stringify({replays:[replay],live:false})
+   .replace(/&/g,"\\u0026").replace(/</g,"\\u003c").replace(/>/g,"\\u003e");
+ doc.querySelector("#video").removeAttribute("src");
+ doc.querySelector("#recorded").replaceChildren();
+ download("<!doctype html>\n"+doc.outerHTML,"drone-tracking-demo.html","text/html");
+};
+if(initial.live)$("mode").textContent="Local interactive application";
+else{
+ $("mode").textContent="Offline demo";$("live").classList.add("hidden");$("offline").classList.remove("hidden");
+ initial.replays.forEach((r,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=r.title;$("recorded").append(o);});
+ $("recorded").onchange=()=>{clearVideo();load(initial.replays[Number($("recorded").value)]);};
+}
+load(replay);requestAnimationFrame(tick);
+</script>
+</body>
+</html>

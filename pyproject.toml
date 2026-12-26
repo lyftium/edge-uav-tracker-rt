@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "edge-uav-tracker-rt"
-version = "0.1.0"
+version = "0.2.0"
 description = "Deterministic real-time multi-object aerial perception & tracking benchmark (Kalman + Hungarian/IoU, CLEAR MOT, p95/p99 latency gate)"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -17,3 +17,10 @@ where = ["src"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+
+[project.scripts]
+drone-tracking-studio = "edge_uav_tracker.studio:main"
+drone-tracking-3d = "edge_uav_tracker.fusion3d:main"
+
+[tool.setuptools.package-data]
+edge_uav_tracker = ["studio.html", "fusion3d.html", "_fusion/explorer.html", "_fusion/LICENSE", "data/kitti-0000/*"]

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Tracking with Sensor Fusion</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e5edf8;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1280px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;gap:16px;align-items:start;flex-wrap:wrap}
+h1{font-size:30px;margin:0 0 6px}h2{font-size:17px;margin:0 0 12px}p{margin:6px 0;color:#b8c6da}
+a{color:#5eead4}nav{display:flex;gap:16px;flex-wrap:wrap}.panel{background:#121e30;border:1px solid #293b53;border-radius:12px;padding:16px;margin-top:16px}
+.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}label{display:flex;gap:8px;align-items:center}
+select,button{background:#1c2d45;color:#e5edf8;border:1px solid #3b5270;border-radius:7px;padding:8px 10px;font:inherit}
+button{cursor:pointer}button:hover{border-color:#5eead4}input[type=range]{flex:1;min-width:140px;accent-color:#5eead4}
+.views{display:grid;grid-template-columns:1.15fr 1fr;gap:16px}canvas{display:block;width:100%;background:#09111e;border-radius:8px}
+#map{height:480px}#camera{height:220px}.legend{font-size:13px;color:#b8c6da;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid #293b53}
+th{color:#b8c6da;font-weight:500}tr.selected{background:#1b3546}.scroll{overflow:auto}.status{color:#fbbf24;min-height:24px}
+#objects{max-height:190px;overflow:auto}.hidden{display:none}
+@media(max-width:800px){main{padding:12px}.views{grid-template-columns:1fr}#map{height:360px}h1{font-size:25px}}
+</style>
+</head>
+<body><main>
+<header><div><h1>3D Tracking with Sensor Fusion</h1><p id="title"></p></div>
+<nav id="nav" class="hidden"><a href="../index.html">All demos</a><a href="../tracking/index.html">2D tracking</a><a href="../navigation/index.html">Flight navigation</a></nav></header>
+<section class="panel">
+<div class="controls">
+<label>Recording <select id="recording"></select></label>
+<label>Method <select id="method"></select></label>
+<button id="play">Play</button><button id="csv">Download CSV</button>
+</div>
+<p id="description"></p>
+<div class="controls" style="margin-top:12px"><input id="timeline" type="range" min="0" value="0" aria-label="Frame"><span id="time"></span></div>
+<div id="status" class="status"></div>
+</section>
+<div class="views">
+<section class="panel"><h2>World map — top view</h2><canvas id="map" aria-label="Top view of estimated and reference object positions"></canvas>
+<div class="legend">Colored circles: estimated tracks. White rings: reference annotations. Square: estimated observer position. Dashed circles: tracks without a current measurement.</div></section>
+<div>
+<section class="panel"><h2>Camera projection</h2><canvas id="camera" aria-label="Tracks projected into the camera image"></canvas>
+<div class="legend">Projected track centers; camera images are not included.</div></section>
+<section class="panel"><h2>Current objects</h2><div id="objects"><table><thead><tr><th>Track</th><th>East (m)</th><th>North (m)</th><th>Up (m)</th><th>Speed (m/s)</th><th>Updated by</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+</div></div>
+<section class="panel"><h2>Comparison over the complete recording</h2><div class="scroll"><table>
+<thead><tr><th>Method</th><th>Position RMSE (m)</th><th>Recall</th><th>Precision</th><th>ID switches</th></tr></thead><tbody id="metrics"></tbody>
+</table></div>
+<p class="legend">Tracks are matched to reference objects within 3 m. RMSE includes matched tracks only. This is a simplified evaluation, not the official KITTI benchmark.</p>
+<p id="observer" class="legend"></p></section>
+<section class="panel"><p id="attribution"></p><p class="legend">Precomputed offline replay. Switching recordings and methods does not require a server.</p></section>
+</main>
+<script id="data" type="application/json">__FUSION_DATA__</script>
+<script>
+"use strict";
+const data=JSON.parse(document.getElementById("data").textContent);
+const $=id=>document.getElementById(id);
+let index=0,frame=0,playing=false,timer=null;
+const colors=["#5eead4","#60a5fa","#f472b6","#fbbf24","#a78bfa","#fb923c","#a3e635","#f87171"];
+const color=id=>colors[(id-1)%colors.length];
+function option(select,value,label){const o=document.createElement("option");o.value=value;o.textContent=label;select.appendChild(o);}
+data.replays.forEach((r,i)=>option($("recording"),i,r.title+" — "+r.scenario));
+if(data.links)$("nav").classList.remove("hidden");
+function current(){return data.replays[index];}
+function mode(){return current().modes[$("method").value];}
+function setupCanvas(c){
+ const ratio=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;
+ c.width=Math.round(w*ratio);c.height=Math.round(h*ratio);
+ const ctx=c.getContext("2d");ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
+ return {ctx,w,h};
+}
+function circle(ctx,x,y,r,fill,stroke,dashed=false){
+ ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.setLineDash(dashed?[3,3]:[]);
+ if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.stroke();}
+ ctx.setLineDash([]);
+}
+let bounds=null;
+function computeBounds(){
+ const pts=[];
+ for(const m of Object.values(current().modes))for(const f of m.frames){
+  pts.push(f.observer,f.recorded_observer);
+  for(const t of f.tracks)pts.push(t.position);
+  for(const t of f.reference)pts.push(t.position);
+ }
+ let xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+ bounds={minX:Math.min(...xs)-3,maxX:Math.max(...xs)+3,minY:Math.min(...ys)-3,maxY:Math.max(...ys)+3};
+}
+function cell(row,value){const td=document.createElement("td");td.textContent=value;row.appendChild(td);}
+function draw(){
+ const r=current(),m=mode(),f=m.frames[frame];
+ $("timeline").value=frame;
+ $("time").textContent=`${(frame/r.fps).toFixed(1)} s · ${frame+1}/${m.frames.length}`;
+ const states=[];
+ if(!f.camera_count)states.push("No camera measurements");
+ if(!f.gnss)states.push("GNSS interrupted");
+ states.push(`${f.camera_count} camera measurements · ${f.range_count} range measurements`);
+ $("status").textContent=states.join(" | ");
+ const {ctx,w,h}=setupCanvas($("map"));
+ const b=bounds,scale=Math.min((w-50)/(b.maxX-b.minX),(h-50)/(b.maxY-b.minY));
+ const cx=(b.minX+b.maxX)/2,cy=(b.minY+b.maxY)/2;
+ const xy=p=>[w/2+(p[0]-cx)*scale,h/2-(p[1]-cy)*scale];
+ const span=Math.max(b.maxX-b.minX,b.maxY-b.minY);
+ const step=Math.pow(10,Math.floor(Math.log10(Math.max(1,span/6))));
+ ctx.strokeStyle="#1d2c40";ctx.fillStyle="#8293aa";ctx.lineWidth=1;ctx.font="11px system-ui";
+ for(let x=Math.floor(b.minX/step)*step;x<=b.maxX+step;x+=step){const [a]=xy([x,0]);ctx.beginPath();ctx.moveTo(a,0);ctx.lineTo(a,h);ctx.stroke();}
+ for(let y=Math.floor(b.minY/step)*step;y<=b.maxY+step;y+=step){const [,a]=xy([0,y]);ctx.beginPath();ctx.moveTo(0,a);ctx.lineTo(w,a);ctx.stroke();}
+ ctx.fillText(`Grid: ${step} m · North ↑`,10,18);
+ ctx.beginPath();ctx.strokeStyle="#94a3b8";
+ for(let i=0;i<=frame;i++){const [x,y]=xy(m.frames[i].observer);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();
+ for(const t of f.tracks){
+  ctx.beginPath();ctx.strokeStyle=color(t.id);ctx.globalAlpha=.55;
+  let started=false;
+  for(let i=Math.max(0,frame-25);i<=frame;i++){
+   const old=m.frames[i].tracks.find(v=>v.id===t.id);
+   if(old){const [x,y]=xy(old.position);if(!started){ctx.moveTo(x,y);started=true;}else ctx.lineTo(x,y);}
+  }
+  ctx.stroke();ctx.globalAlpha=1;
+ }
+ for(const ref of f.reference){const [x,y]=xy(ref.position);circle(ctx,x,y,9,null,"#e5edf8");}
+ for(const t of f.tracks){const [x,y]=xy(t.position);circle(ctx,x,y,5,t.coasting?null:color(t.id),color(t.id),t.coasting);ctx.fillStyle=color(t.id);ctx.font="12px system-ui";ctx.fillText(String(t.id),x+10,y-8);}
+ const [ox,oy]=xy(f.observer);ctx.fillStyle="#ffffff";ctx.fillRect(ox-6,oy-6,12,12);ctx.fillText("Observer",ox+10,oy+4);
+ const cam=setupCanvas($("camera"));
+ const cs=Math.min(cam.w/r.width,cam.h/r.height),left=(cam.w-r.width*cs)/2,top=(cam.h-r.height*cs)/2;
+ cam.ctx.strokeStyle="#3b5270";cam.ctx.strokeRect(left,top,r.width*cs,r.height*cs);
+ for(const t of f.tracks)if(t.image){
+  const [u,v]=t.image;if(u<0||v<0||u>r.width||v>r.height)continue;
+  const x=left+u*cs,y=top+v*cs;circle(cam.ctx,x,y,5,t.coasting?null:color(t.id),color(t.id),t.coasting);
+  cam.ctx.fillStyle=color(t.id);cam.ctx.fillText(String(t.id),x+7,y-6);
+ }
+ $("rows").replaceChildren();
+ for(const t of f.tracks){const row=document.createElement("tr");[t.id,...t.position.map(v=>v.toFixed(1)),t.speed.toFixed(1),t.sensors.join(" + ")||"Prediction only"].forEach(v=>cell(row,v));$("rows").appendChild(row);}
+}
+function summary(){
+ const r=current();$("metrics").replaceChildren();
+ for(const [key,m] of Object.entries(r.modes)){
+  const row=document.createElement("tr");if(key===$("method").value)row.className="selected";
+  const s=m.metrics;
+  [m.label,s?(s.rmse_m===null?"—":s.rmse_m.toFixed(2)):"Unavailable",s?(100*s.recall).toFixed(1)+"%":"—",s?(100*s.precision).toFixed(1)+"%":"—",s?s.id_switches:"—"].forEach(v=>cell(row,v));
+  $("metrics").appendChild(row);
+ }
+ $("observer").textContent=`Observer position difference from the input GNSS/IMU poses: ${r.observer_rmse_m.toFixed(2)} m RMSE. These input poses are also used by the observer filter, so this is not an independent localization accuracy measurement.`;
+}
+function stop(){playing=false;clearInterval(timer);$("play").textContent="Play";}
+function play(){
+ if(playing){stop();return;}
+ if(frame>=mode().frames.length-1)frame=0;
+ playing=true;$("play").textContent="Pause";
+ timer=setInterval(()=>{if(frame>=mode().frames.length-1){stop();return;}frame++;draw();},1000/current().fps);
+}
+function selectRecording(){
+ stop();index=Number($("recording").value);frame=0;
+ const previous=$("method").value;$("method").replaceChildren();
+ for(const [key,m] of Object.entries(current().modes))option($("method"),key,m.label);
+ if(previous&&current().modes[previous])$("method").value=previous;
+ const r=current();$("title").textContent=r.title;$("description").textContent=r.description;
+ $("attribution").textContent=r.attribution;
+ $("timeline").max=mode().frames.length-1;computeBounds();summary();draw();
+}
+$("recording").addEventListener("change",selectRecording);
+$("method").addEventListener("change",()=>{summary();draw();});
+$("timeline").addEventListener("input",()=>{stop();frame=Number($("timeline").value);draw();});
+$("play").addEventListener("click",play);
+$("csv").addEventListener("click",()=>{
+ const lines=["frame,time_s,track_id,east_m,north_m,up_m,speed_m_s,coasting"];
+ mode().frames.forEach((f,i)=>f.tracks.forEach(t=>lines.push([i,(i/current().fps).toFixed(3),t.id,...t.position,t.speed,t.coasting?1:0].join(","))));
+ const url=URL.createObjectURL(new Blob([lines.join("\n")+"\n"],{type:"text/csv"}));
+ const a=document.createElement("a");a.href=url;a.download="tracking-3d.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+window.addEventListener("resize",draw);
+selectRecording();
+</script>
+</body></html>
