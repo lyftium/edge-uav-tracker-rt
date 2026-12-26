@@ -1,0 +1,122 @@
+{
+  "benchmark": "edge-uav-tracker-rt",
+  "python": "3.13.5",
+  "machine": "x86_64",
+  "synthetic_only": true,
+  "gates": {
+    "min_mean_mota": 0.7,
+    "min_mean_idf1": 0.75,
+    "p99_budget_ms": 15.0,
+    "passed": true
+  },
+  "aggregate": {
+    "mean_mota": 0.883,
+    "mean_idf1": 0.9242,
+    "total_id_switches": 6,
+    "worst_p99_ms": 0.449
+  },
+  "reid_ablation": {
+    "motion_only_mean_idf1": 0.9011,
+    "motion_plus_reid_mean_idf1": 0.9242,
+    "motion_only_total_idsw": 23,
+    "motion_plus_reid_total_idsw": 6
+  },
+  "scenarios": [
+    {
+      "scenario": "nominal_patrol",
+      "seed": 42,
+      "num_frames": 120,
+      "num_targets": 8,
+      "metrics": {
+        "num_frames": 120,
+        "total_gt": 960,
+        "total_pred": 905,
+        "true_positives": 902,
+        "false_positives": 3,
+        "false_negatives": 58,
+        "id_switches": 0,
+        "mota": 0.9365,
+        "motp": 0.8526,
+        "idf1": 0.9673
+      },
+      "latency_ms": {
+        "p50": 0.124,
+        "p95": 0.189,
+        "p99": 0.24,
+        "max": 0.254
+      }
+    },
+    {
+      "scenario": "degraded_clutter_occlusion",
+      "seed": 1337,
+      "num_frames": 120,
+      "num_targets": 10,
+      "metrics": {
+        "num_frames": 120,
+        "total_gt": 1200,
+        "total_pred": 1075,
+        "true_positives": 1037,
+        "false_positives": 38,
+        "false_negatives": 163,
+        "id_switches": 4,
+        "mota": 0.8292,
+        "motp": 0.7704,
+        "idf1": 0.8809
+      },
+      "latency_ms": {
+        "p50": 0.226,
+        "p95": 0.326,
+        "p99": 0.383,
+        "max": 0.398
+      }
+    },
+    {
+      "scenario": "crossing_reid_stress",
+      "seed": 31415,
+      "num_frames": 120,
+      "num_targets": 10,
+      "metrics": {
+        "num_frames": 120,
+        "total_gt": 1200,
+        "total_pred": 1056,
+        "true_positives": 1044,
+        "false_positives": 12,
+        "false_negatives": 156,
+        "id_switches": 0,
+        "mota": 0.86,
+        "motp": 0.7864,
+        "idf1": 0.9255
+      },
+      "latency_ms": {
+        "p50": 0.158,
+        "p95": 0.205,
+        "p99": 0.246,
+        "max": 0.366
+      }
+    },
+    {
+      "scenario": "dense_swarm_stress",
+      "seed": 2026,
+      "num_frames": 120,
+      "num_targets": 16,
+      "metrics": {
+        "num_frames": 120,
+        "total_gt": 1920,
+        "total_pred": 1790,
+        "true_positives": 1766,
+        "false_positives": 24,
+        "false_negatives": 154,
+        "id_switches": 2,
+        "mota": 0.9062,
+        "motp": 0.7949,
+        "idf1": 0.9229
+      },
+      "latency_ms": {
+        "p50": 0.305,
+        "p95": 0.415,
+        "p99": 0.449,
+        "max": 0.45
+      }
+    }
+  ]
+}

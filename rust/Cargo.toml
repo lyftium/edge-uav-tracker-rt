@@ -1,0 +1,10 @@
+[package]
+name = "edge_uav_tracker_rt"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Zero-dependency Rust real-time Kalman + Hungarian multi-object tracker core"
+
+[profile.release]
+opt-level = 3
+lto = true

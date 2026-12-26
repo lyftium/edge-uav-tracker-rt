@@ -1,12 +1,25 @@
-"""Real-time Kalman + Hungarian (IoU + Mahalanobis gated) multi-object tracker."""
+"""Real-time Kalman + Hungarian (IoU + Mahalanobis + optional Re-ID cosine) multi-object tracker."""
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 from .hungarian import linear_sum_assignment
 from .kalman import BBox, ConstantVelocityBoxKalman, bbox_iou
-from .simulator import Detection
+from .simulator import Detection, cosine_distance
+
+
+def _ema_normalize(prev: tuple[float, ...], cur: tuple[float, ...], alpha: float) -> tuple[float, ...]:
+    if not cur:
+        return prev
+    if not prev or len(prev) != len(cur):
+        return cur
+    blended = [(1.0 - alpha) * p + alpha * c for p, c in zip(prev, cur)]
+    norm = math.sqrt(sum(v * v for v in blended))
+    if norm <= 1e-12:
+        return cur
+    return tuple(v / norm for v in blended)
 
 
 @dataclass(frozen=True)
@@ -15,6 +28,10 @@ class TrackerConfig:
     high_score_thresh: float = 0.65
     iou_gate: float = 0.15
     maha_gate: float = 25.0
+    use_reid: bool = True
+    reid_weight: float = 0.45
+    reid_gate: float = 0.45
+    reid_ema_alpha: float = 0.20
     min_hits: int = 2
     max_age: int = 8
     q_pos: float = 1.5
@@ -30,6 +47,7 @@ class TrackState:
     age: int = 1
     time_since_update: int = 0
     last_score: float = 1.0
+    embedding: tuple[float, ...] = ()
 
     @property
     def bbox(self) -> BBox:
@@ -37,7 +55,7 @@ class TrackState:
 
 
 class MultiObjectTracker:
-    """Deterministic SORT/ByteTrack-inspired online tracker with gated Hungarian matching."""
+    """Deterministic online tracker with gated Hungarian matching and optional appearance Re-ID."""
 
     def __init__(self, config: TrackerConfig | None = None) -> None:
         self.cfg = config or TrackerConfig()
@@ -64,14 +82,25 @@ class MultiObjectTracker:
             tb = tr.bbox
             row: list[float] = []
             for di in det_indices:
-                db = detections[di].bbox
+                det = detections[di]
+                db = det.bbox
                 iou = bbox_iou(tb, db)
                 maha = tr.kf.mahalanobis_sq(db)
-                if iou >= self.cfg.iou_gate or maha <= self.cfg.maha_gate:
-                    # Combined cost: IoU primary + normalized Mahalanobis tie-breaker
-                    cost = (1.0 - iou) + 0.02 * min(maha, self.cfg.maha_gate)
+                motion_ok = iou >= self.cfg.iou_gate or maha <= self.cfg.maha_gate
+                if not motion_ok:
+                    row.append(invalid_cost)
+                    continue
+
+                motion_cost = (1.0 - iou) + 0.02 * min(maha, self.cfg.maha_gate)
+                if self.cfg.use_reid and tr.embedding and det.embedding:
+                    cos_d = cosine_distance(tr.embedding, det.embedding)
+                    if cos_d > self.cfg.reid_gate and iou < 0.55:
+                        row.append(invalid_cost)
+                        continue
+                    w = self.cfg.reid_weight
+                    cost = (1.0 - w) * motion_cost + w * cos_d
                 else:
-                    cost = invalid_cost
+                    cost = motion_cost
                 row.append(cost)
             cost_matrix.append(row)
 
@@ -106,25 +135,26 @@ class MultiObjectTracker:
         ]
         all_tracks = list(range(len(self._tracks)))
 
-        # Stage 1: high-confidence detections
         matches_1, unmatched_t, unmatched_high = self._associate(all_tracks, high_dets, detections)
         for ti, di in matches_1:
             tr = self._tracks[ti]
-            tr.kf.update(detections[di].bbox)
+            det = detections[di]
+            tr.kf.update(det.bbox)
             tr.hits += 1
             tr.time_since_update = 0
-            tr.last_score = detections[di].score
+            tr.last_score = det.score
+            tr.embedding = _ema_normalize(tr.embedding, det.embedding, self.cfg.reid_ema_alpha)
 
-        # Stage 2: low-confidence detections against still-unmatched tracks (ByteTrack-style)
         matches_2, unmatched_t, _ = self._associate(unmatched_t, low_dets, detections)
         for ti, di in matches_2:
             tr = self._tracks[ti]
-            tr.kf.update(detections[di].bbox)
+            det = detections[di]
+            tr.kf.update(det.bbox)
             tr.hits += 1
             tr.time_since_update = 0
-            tr.last_score = detections[di].score
+            tr.last_score = det.score
+            tr.embedding = _ema_normalize(tr.embedding, det.embedding, self.cfg.reid_ema_alpha)
 
-        # Spawn new tracks only from unmatched high-confidence detections
         for di in unmatched_high:
             d = detections[di]
             kf = ConstantVelocityBoxKalman(
@@ -133,13 +163,18 @@ class MultiObjectTracker:
                 q_vel=self.cfg.q_vel,
                 r_meas=self.cfg.r_meas,
             )
-            self._tracks.append(TrackState(track_id=self._next_id, kf=kf, last_score=d.score))
+            self._tracks.append(
+                TrackState(
+                    track_id=self._next_id,
+                    kf=kf,
+                    last_score=d.score,
+                    embedding=d.embedding,
+                )
+            )
             self._next_id += 1
 
-        # Prune expired tracks
         self._tracks = [tr for tr in self._tracks if tr.time_since_update <= self.cfg.max_age]
 
-        # Emit confirmed tracks (including short coasting through occlusions)
         outputs: dict[int, BBox] = {}
         for tr in self._tracks:
             if tr.hits >= self.cfg.min_hits and tr.time_since_update <= 2:

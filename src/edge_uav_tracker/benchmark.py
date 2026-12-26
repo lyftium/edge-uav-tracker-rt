@@ -1,4 +1,4 @@
-"""CLI benchmark runner with deterministic scenarios, p95/p99 latency budget, and CI regression gate."""
+"""CLI benchmark runner with deterministic scenarios, Re-ID ablation, p95/p99 latency budget, and CI gate."""
 
 from __future__ import annotations
 
@@ -36,6 +36,18 @@ DEFAULT_SCENARIOS: tuple[ScenarioConfig, ...] = (
         clutter_rate=3.0,
     ),
     ScenarioConfig(
+        name="crossing_reid_stress",
+        seed=31415,
+        num_frames=120,
+        num_targets=10,
+        pos_noise_px=3.0,
+        dropout_prob=0.06,
+        occlusion_prob=0.06,
+        occlusion_len=4,
+        clutter_rate=2.0,
+        crossing_pairs=True,
+    ),
+    ScenarioConfig(
         name="dense_swarm_stress",
         seed=2026,
         num_frames=120,
@@ -56,17 +68,11 @@ def _percentile(sorted_vals: list[float], pct: float) -> float:
     return sorted_vals[idx]
 
 
-def run_benchmark(
-    scenarios: tuple[ScenarioConfig, ...] = DEFAULT_SCENARIOS,
-    *,
-    p99_budget_ms: float = 15.0,
-    min_mean_mota: float = 0.70,
-    min_mean_idf1: float = 0.75,
-) -> dict[str, object]:
-    scenario_reports = []
+def _run_suite(scenarios: tuple[ScenarioConfig, ...], cfg: TrackerConfig) -> list[dict[str, object]]:
+    reports = []
     for sc in scenarios:
         frames = generate_scenario(sc)
-        tracker = MultiObjectTracker(TrackerConfig())
+        tracker = MultiObjectTracker(cfg)
         gt_seq = []
         pred_seq = []
         latencies_ms: list[float] = []
@@ -81,7 +87,7 @@ def run_benchmark(
 
         lat_sorted = sorted(latencies_ms)
         summary = evaluate_mot(gt_seq, pred_seq)
-        scenario_reports.append(
+        reports.append(
             {
                 "scenario": sc.name,
                 "seed": sc.seed,
@@ -96,11 +102,28 @@ def run_benchmark(
                 },
             }
         )
+    return reports
 
-    mean_mota = round(sum(r["metrics"]["mota"] for r in scenario_reports) / len(scenario_reports), 4)
-    mean_idf1 = round(sum(r["metrics"]["idf1"] for r in scenario_reports) / len(scenario_reports), 4)
-    worst_p99 = round(max(r["latency_ms"]["p99"] for r in scenario_reports), 3)
-    total_idsw = sum(r["metrics"]["id_switches"] for r in scenario_reports)
+
+def run_benchmark(
+    scenarios: tuple[ScenarioConfig, ...] = DEFAULT_SCENARIOS,
+    *,
+    p99_budget_ms: float = 15.0,
+    min_mean_mota: float = 0.70,
+    min_mean_idf1: float = 0.75,
+) -> dict[str, object]:
+    reid_reports = _run_suite(scenarios, TrackerConfig(use_reid=True))
+    motion_only_reports = _run_suite(scenarios, TrackerConfig(use_reid=False))
+
+    mean_mota = round(sum(r["metrics"]["mota"] for r in reid_reports) / len(reid_reports), 4)
+    mean_idf1 = round(sum(r["metrics"]["idf1"] for r in reid_reports) / len(reid_reports), 4)
+    worst_p99 = round(max(r["latency_ms"]["p99"] for r in reid_reports), 3)
+    total_idsw = sum(r["metrics"]["id_switches"] for r in reid_reports)
+
+    motion_idf1 = round(
+        sum(r["metrics"]["idf1"] for r in motion_only_reports) / len(motion_only_reports), 4
+    )
+    motion_idsw = sum(r["metrics"]["id_switches"] for r in motion_only_reports)
 
     gate_pass = (
         mean_mota >= min_mean_mota
@@ -125,7 +148,13 @@ def run_benchmark(
             "total_id_switches": total_idsw,
             "worst_p99_ms": worst_p99,
         },
-        "scenarios": scenario_reports,
+        "reid_ablation": {
+            "motion_only_mean_idf1": motion_idf1,
+            "motion_plus_reid_mean_idf1": mean_idf1,
+            "motion_only_total_idsw": motion_idsw,
+            "motion_plus_reid_total_idsw": total_idsw,
+        },
+        "scenarios": reid_reports,
     }
 
 

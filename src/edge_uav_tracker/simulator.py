@@ -1,4 +1,4 @@
-"""Deterministic synthetic aerial multi-target stream generator with noise, occlusions, and clutter."""
+"""Deterministic synthetic aerial multi-target stream generator with noise, occlusions, clutter, and Re-ID descriptors."""
 
 from __future__ import annotations
 
@@ -8,12 +8,30 @@ from dataclasses import dataclass
 
 from .kalman import BBox
 
+EMBED_DIM = 16
+
+
+def _normalize(vec: list[float]) -> tuple[float, ...]:
+    norm = math.sqrt(sum(v * v for v in vec))
+    if norm <= 1e-12:
+        return tuple([0.0] * len(vec))
+    return tuple(v / norm for v in vec)
+
+
+def cosine_distance(a: tuple[float, ...], b: tuple[float, ...]) -> float:
+    """Return 1 - cos(a, b) in [0, 2] for unit-normalized descriptors."""
+    if not a or not b or len(a) != len(b):
+        return 1.0
+    dot = sum(x * y for x, y in zip(a, b))
+    return max(0.0, min(2.0, 1.0 - dot))
+
 
 @dataclass(frozen=True)
 class Detection:
     bbox: BBox
     score: float
     gt_id: int | None = None  # None for synthetic clutter / false alarm
+    embedding: tuple[float, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -36,7 +54,9 @@ class ScenarioConfig:
     dropout_prob: float = 0.08
     occlusion_prob: float = 0.04
     occlusion_len: int = 5
-    clutter_rate: float = 1.5  # average false alarms per frame
+    clutter_rate: float = 1.5
+    embed_noise: float = 0.18
+    crossing_pairs: bool = False
 
 
 def _clamp_box(cx: float, cy: float, w: float, h: float, width: float, height: float) -> BBox:
@@ -48,18 +68,29 @@ def _clamp_box(cx: float, cy: float, w: float, h: float, width: float, height: f
 
 
 def generate_scenario(cfg: ScenarioConfig) -> list[FrameData]:
-    """Generate a reproducible degraded aerial frame sequence."""
+    """Generate a reproducible degraded aerial frame sequence with synthetic Re-ID embeddings."""
     rng = random.Random(cfg.seed)
     targets = []
     for tid in range(1, cfg.num_targets + 1):
-        cx = rng.uniform(120.0, cfg.width - 120.0)
-        cy = rng.uniform(100.0, cfg.height - 100.0)
-        speed = rng.uniform(3.0, 9.0)
-        angle = rng.uniform(0.0, 2.0 * math.pi)
-        vx = speed * math.cos(angle)
-        vy = speed * math.sin(angle)
-        w = rng.uniform(26.0, 48.0)
-        h = rng.uniform(22.0, 40.0)
+        if cfg.crossing_pairs:
+            # Place targets in opposing pairs that cross near the center of the FOV
+            pair_idx = (tid - 1) // 2
+            side = (tid - 1) % 2
+            base_y = 140.0 + (pair_idx * 110.0) % (cfg.height - 260.0)
+            cx = 160.0 if side == 0 else cfg.width - 160.0
+            cy = base_y + (20.0 if side == 0 else -20.0)
+            vx = 6.5 if side == 0 else -6.5
+            vy = -0.35 if side == 0 else 0.35
+        else:
+            cx = rng.uniform(120.0, cfg.width - 120.0)
+            cy = rng.uniform(100.0, cfg.height - 100.0)
+            speed = rng.uniform(3.0, 9.0)
+            angle = rng.uniform(0.0, 2.0 * math.pi)
+            vx = speed * math.cos(angle)
+            vy = speed * math.sin(angle)
+        w = rng.uniform(28.0, 46.0)
+        h = rng.uniform(24.0, 38.0)
+        base_embed = _normalize([rng.gauss(0.0, 1.0) for _ in range(EMBED_DIM)])
         targets.append(
             {
                 "id": tid,
@@ -70,6 +101,7 @@ def generate_scenario(cfg: ScenarioConfig) -> list[FrameData]:
                 "w": w,
                 "h": h,
                 "occluded_left": 0,
+                "embed": base_embed,
             }
         )
 
@@ -79,8 +111,8 @@ def generate_scenario(cfg: ScenarioConfig) -> list[FrameData]:
         detections: list[Detection] = []
 
         for t in targets:
-            # Gentle coordinated turn perturbation
-            turn = rng.gauss(0.0, 0.03)
+            turn_sigma = 0.015 if cfg.crossing_pairs else 0.03
+            turn = rng.gauss(0.0, turn_sigma)
             cos_t, sin_t = math.cos(turn), math.sin(turn)
             nvx = t["vx"] * cos_t - t["vy"] * sin_t
             nvy = t["vx"] * sin_t + t["vy"] * cos_t
@@ -88,7 +120,6 @@ def generate_scenario(cfg: ScenarioConfig) -> list[FrameData]:
             t["cx"] += t["vx"]
             t["cy"] += t["vy"]
 
-            # Bounce inside sensor FOV
             if t["cx"] < 40.0 or t["cx"] > cfg.width - 40.0:
                 t["vx"] = -t["vx"]
                 t["cx"] = max(40.0, min(cfg.width - 40.0, t["cx"]))
@@ -113,15 +144,16 @@ def generate_scenario(cfg: ScenarioConfig) -> list[FrameData]:
             nw = max(10.0, t["w"] + rng.gauss(0.0, cfg.size_noise_px))
             nh = max(10.0, t["h"] + rng.gauss(0.0, cfg.size_noise_px))
             score = max(0.35, min(0.99, rng.gauss(0.84, 0.08)))
+            noisy_embed = _normalize([v + rng.gauss(0.0, cfg.embed_noise) for v in t["embed"]])
             detections.append(
                 Detection(
                     bbox=_clamp_box(ncx, ncy, nw, nh, cfg.width, cfg.height),
                     score=score,
                     gt_id=t["id"],
+                    embedding=noisy_embed,
                 )
             )
 
-        # Synthetic Poisson-like clutter
         clutter_n = 0
         if cfg.clutter_rate > 0.0:
             threshold = math.exp(-cfg.clutter_rate)
@@ -137,11 +169,13 @@ def generate_scenario(cfg: ScenarioConfig) -> list[FrameData]:
             cw = rng.uniform(18.0, 44.0)
             ch = rng.uniform(16.0, 38.0)
             cscore = max(0.15, min(0.75, rng.gauss(0.42, 0.14)))
+            cembed = _normalize([rng.gauss(0.0, 1.0) for _ in range(EMBED_DIM)])
             detections.append(
                 Detection(
                     bbox=_clamp_box(ccx, ccy, cw, ch, cfg.width, cfg.height),
                     score=cscore,
                     gt_id=None,
+                    embedding=cembed,
                 )
             )
 
