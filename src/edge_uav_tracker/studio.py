@@ -155,10 +155,17 @@ def rounded(b):
 def analyze(options):
     keys(
         options,
-        ("scenario", "seed", "targets", "dropout", "clutter", "max_age", "sequence"),
+        ("scenario", "seed", "targets", "dropout", "clutter", "max_age", "sequence", "mot"),
         (),
         "Request",
     )
+    import_report = None
+    if "mot" in options:
+        if set(options) - {"mot", "max_age"}:
+            raise ValueError("MOT import cannot be combined with other sequence settings")
+        from .mot import convert_mot
+        converted, import_report = convert_mot(options["mot"])
+        options = {"sequence": converted, **({"max_age": options["max_age"]} if "max_age" in options else {})}
     max_age = integer(options.get("max_age", 8), "max_age", 1, 30)
     if "sequence" in options:
         extra = set(options) - {"sequence", "max_age"}
@@ -225,7 +232,7 @@ def analyze(options):
             metrics = asdict(evaluate_mot([f.gt_boxes for f in frames], predictions))
         modes[mode] = {"frames": recorded, "metrics": metrics}
 
-    return {
+    result = {
         "title": title,
         "source": source,
         "width": width,
@@ -235,6 +242,10 @@ def analyze(options):
         "frames": output,
         "modes": modes,
     }
+    if import_report is not None:
+        result["title"] = import_report["sequence"]
+        result["import_report"] = import_report
+    return result
 
 
 def render_html(replays, live=False):
@@ -305,12 +316,16 @@ class StudioHandler(BaseHTTPRequestHandler):
         pass
 
 
-def read_sequence(path):
+def read_text(path):
     with path.open("rb") as handle:
         data = handle.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise ValueError("Input file exceeds 8 MB")
-    return json.loads(data.decode("utf-8-sig"))
+    return data.decode("utf-8-sig")
+
+
+def read_sequence(path):
+    return json.loads(read_text(path))
 
 
 def main(argv=None):
@@ -320,7 +335,12 @@ def main(argv=None):
     serve.add_argument("--port", type=int, default=8766)
     export = sub.add_parser("export", help="Create a standalone offline HTML demo")
     export.add_argument("--out", type=Path, required=True)
-    export.add_argument("--input", type=Path, help="JSON sequence of external detections")
+    inputs = export.add_mutually_exclusive_group()
+    inputs.add_argument("--input", type=Path, help="JSON sequence of external detections")
+    inputs.add_argument("--mot", type=Path, help="MOTChallenge sequence directory containing seqinfo.ini and det/det.txt")
+    export.add_argument("--start-frame", type=int, default=1, help="First MOTChallenge frame to import")
+    export.add_argument("--max-frames", type=int, default=MAX_FRAMES, help="Maximum MOTChallenge frames to import")
+    export.add_argument("--unscored-confidence", type=float, help="Confidence assigned to MOTChallenge detections scored -1")
     sample = sub.add_parser("sample", help="Write an example detection sequence")
     sample.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
@@ -340,7 +360,20 @@ def main(argv=None):
             if args.command == "sample":
                 content = json.dumps(sample_sequence(), allow_nan=False)
             else:
-                if args.input:
+                if args.mot:
+                    mot = {
+                        "seqinfo": read_text(args.mot / "seqinfo.ini"),
+                        "detections": read_text(args.mot / "det" / "det.txt"),
+                        "start_frame": args.start_frame,
+                        "max_frames": args.max_frames,
+                    }
+                    gt = args.mot / "gt" / "gt.txt"
+                    if gt.exists():
+                        mot["ground_truth"] = read_text(gt)
+                    if args.unscored_confidence is not None:
+                        mot["unscored_confidence"] = args.unscored_confidence
+                    replays = [analyze({"mot": mot})]
+                elif args.input:
                     replays = [analyze({"sequence": read_sequence(args.input)})]
                 else:
                     order = ["crossing_reid_stress", "nominal_patrol", "degraded_clutter_occlusion", "dense_swarm_stress"]

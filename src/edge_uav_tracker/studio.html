@@ -58,6 +58,16 @@ small{display:block;color:var(--muted);margin-top:7px}#error{color:#ff8b8b;margi
 <label for="detectionsFile">Detection sequence (JSON)</label><input id="detectionsFile" type="file" accept=".json,application/json">
 <button class="primary" id="import">Track imported detections</button>
 <small><a href="/sample.json" download="sample-detections.json">Download an example file</a></small>
+<details style="margin-top:16px">
+<summary>Import a MOTChallenge sequence</summary>
+<label for="motInfo">Sequence metadata (seqinfo.ini)</label><input id="motInfo" type="file" accept=".ini,.txt">
+<label for="motDet">Detections (det/det.txt)</label><input id="motDet" type="file" accept=".txt,.csv">
+<label for="motGt">Optional annotations (gt/gt.txt)</label><input id="motGt" type="file" accept=".txt,.csv">
+<label for="motStart">First frame</label><input id="motStart" type="number" min="1" value="1">
+<label for="motCount">Number of frames</label><input id="motCount" type="number" min="1" max="300" value="300">
+<label for="motConfidence">Confidence for unscored detections (optional)</label><input id="motConfidence" type="number" min="0" max="1" step=".05" placeholder="Required only for scores of -1">
+<button class="primary" id="motImport">Track MOTChallenge sequence</button>
+</details>
 </div>
 <hr>
 <h2>Overlay a local video</h2>
@@ -67,7 +77,7 @@ small{display:block;color:var(--muted);margin-top:7px}#error{color:#ff8b8b;margi
 <div id="error" role="alert"></div>
 <hr>
 <h2>Export</h2>
-<div class="buttons"><button id="saveHtml">Offline demo</button><button id="saveCsv">Track CSV</button></div>
+<div class="buttons"><button id="saveHtml">Offline demo</button><button id="saveCsv">Track CSV</button><button id="saveMot">MOTChallenge tracks</button></div>
 <small>Exported files contain tracking data, not the attached video.</small>
 </aside>
 <div>
@@ -94,6 +104,7 @@ small{display:block;color:var(--muted);margin-top:7px}#error{color:#ff8b8b;margi
 <section class="card"><h2>Monitoring zone</h2><p id="zoneInfo"></p><p>Draw a rectangle on either view to count objects entering the same area in both trackers.</p></section>
 <section class="card"><h2>Selected object</h2><p id="selection">Click a tracked object to inspect it. Dashed boxes indicate that the tracker is predicting a temporarily undetected object.</p></section>
 </div>
+<section class="card" id="importDetails" style="margin-top:12px"><h2>Imported sequence</h2><p id="importInfo"></p></section>
 </div>
 </main>
 <video id="video" class="hidden" muted playsinline preload="auto"></video>
@@ -125,6 +136,9 @@ function load(data){
  }
  $("timeline").max=String(replay.frames.length-1);
  $("title").textContent=replay.title;
+ const ir=replay.import_report;
+ $("importDetails").classList.toggle("hidden",!ir);
+ if(ir)$("importInfo").textContent=`Frames ${ir.start_frame}–${ir.end_frame} of ${ir.sequence_frames}. Clipped boxes: ${ir.clipped_boxes}. Boxes outside the image: ${ir.outside_boxes}. Ignored annotations: ${ir.ignored_annotations}. Lower-confidence detections discarded above the per-frame limit: ${ir.discarded_low_score_detections}. Detections assigned a fallback confidence: ${ir.unscored_detections}. An attached video must begin at the first imported frame.`;
  $("source").textContent=replay.source==="synthetic"?"Synthetic scene with illustrative background":
    (replay.has_appearance?"Imported detection sequence":"Imported detections without appearance descriptors; both views use motion only");
  resetSelection();render();
@@ -332,6 +346,21 @@ $("import").onclick=()=>submit(async()=>{
  if(f.size>7900000)throw new Error("Detection file is too large.");
  return {sequence:JSON.parse(await f.text()),max_age:numeric("maxAge")};
 });
+$("motImport").onclick=()=>submit(async()=>{
+ async function read(id,required=true){
+   const f=$(id).files[0];
+   if(!f){if(required)throw new Error("Choose "+$(id).labels[0].textContent+".");return null;}
+   if(f.size>2500000)throw new Error("Each browser-uploaded MOTChallenge file must be under 2.5 MB. Use the command line for larger files.");
+   return await f.text();
+ }
+ const mot={seqinfo:await read("motInfo"),detections:await read("motDet"),start_frame:numeric("motStart"),max_frames:numeric("motCount")};
+ const gt=await read("motGt",false);
+ if(gt!==null)mot.ground_truth=gt;
+ if($("motConfidence").value.trim()!=="")mot.unscored_confidence=numeric("motConfidence");
+ const result={mot,max_age:numeric("maxAge")};
+ if(new TextEncoder().encode(JSON.stringify(result)).length>8000000)throw new Error("Combined upload exceeds 8 MB. Use the command line for larger files.");
+ return result;
+});
 function clearVideo(){
  pause();video.removeAttribute("src");video.load();
  if(videoUrl)URL.revokeObjectURL(videoUrl);
@@ -358,6 +387,17 @@ $("saveCsv").onclick=()=>{
  });
  download(rows.join("\n")+"\n","tracks.csv","text/csv");
 };
+$("saveMot").onclick=()=>{
+ const start=replay.import_report?replay.import_report.start_frame:1;
+ const rows=[];
+ replay.modes.appearance.frames.forEach((tracks,i)=>{
+   for(const t of tracks){
+     const [x1,y1,x2,y2]=t.bbox;
+     rows.push([start+i,t.id,x1,y1,(x2-x1).toFixed(2),(y2-y1).toFixed(2),t.score,-1,-1,-1].join(","));
+   }
+ });
+ download(rows.length?rows.join("\n")+"\n":"","mot-tracks.txt","text/plain");
+}; 
 $("saveHtml").onclick=()=>{
  const doc=document.documentElement.cloneNode(true);
  doc.querySelector("#data").textContent=JSON.stringify({replays:[replay],live:false})

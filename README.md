@@ -47,7 +47,20 @@ Bounding boxes are pixel coordinates `[x1, y1, x2, y2]`. Each detection can incl
 
 The studio tracks existing detections; it does not detect objects in raw video. Attached videos remain in the browser and are not included in exported files. Use a constant-frame-rate video whose first frame matches the first detection frame.
 
+## Recorded sequences in MOTChallenge format
+
+The studio can replay recorded detector output in the standard [MOTChallenge format](https://motchallenge.net/instructions/). Import `seqinfo.ini` and `det/det.txt` in the browser, optionally adding `gt/gt.txt` to measure tracking accuracy.
+
+```bash
+drone-tracking-studio export --mot /path/to/sequence --start-frame 1 --max-frames 300 --out recorded-demo.html
+```
+
+Each file uses comma-separated rows beginning with `frame,id,left,top,width,height,confidence`. Frames are numbered from 1. The importer preserves empty frames, clips boxes to the image, and ignores annotations marked as inactive. If a frame contains more than 80 detections, it keeps the 80 with the highest confidence. The studio reports these adjustments.
+
+For detections whose confidence is `-1`, provide an explicit replacement, for example `--unscored-confidence 0.9`. Use **MOTChallenge tracks** to export the appearance-assisted tracks with the original frame numbers. When attaching a video, start it at the first imported frame. No dataset is downloaded or redistributed by this project.
+
 ## Tracking engine
+
 
 Deterministic, zero-dependency real-time multi-object perception and tracking benchmark for degraded synthetic aerial streams (sensor noise, occlusions, clutter, crossing trajectories, and appearance Re-ID).
 
