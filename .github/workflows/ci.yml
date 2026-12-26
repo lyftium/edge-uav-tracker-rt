@@ -25,6 +25,9 @@ jobs:
       - name: Export standalone drone tracking studio
         run: drone-tracking-studio export --out results/drone-tracking-demo.html
 
+      - name: Build static perception and navigation site
+        run: drone-tracking-3d site --out results/static-site
+
   rust-rt-core:
     runs-on: ubuntu-latest
     steps:

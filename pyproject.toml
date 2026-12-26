@@ -20,6 +20,7 @@ testpaths = ["tests"]
 
 [project.scripts]
 drone-tracking-studio = "edge_uav_tracker.studio:main"
+drone-tracking-3d = "edge_uav_tracker.fusion3d:main"
 
 [tool.setuptools.package-data]
-edge_uav_tracker = ["studio.html"]
+edge_uav_tracker = ["studio.html", "fusion3d.html", "_fusion/explorer.html", "_fusion/LICENSE", "data/kitti-0000/*"]

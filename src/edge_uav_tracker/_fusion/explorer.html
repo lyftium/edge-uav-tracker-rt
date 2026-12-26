@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flight Navigation Explorer</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121c2e;--line:#26354d;--text:#e8eef8;--muted:#9aabc2;--green:#45d6b0;--orange:#ffb454;--red:#ff6b7a;--blue:#8db7ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:24px 32px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:20px;align-items:center}
+h1{font-size:25px;margin:0}h2{font-size:16px;margin:0 0 14px}p{margin:4px 0;color:var(--muted)}
+main{display:grid;grid-template-columns:290px minmax(0,1fr);gap:20px;padding:20px 32px;max-width:1500px;margin:auto}
+aside,section.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+label{display:block;margin:12px 0 5px;color:var(--muted);font-size:13px}
+input,select,button{font:inherit;border-radius:7px;border:1px solid var(--line);background:#0b1220;color:var(--text);padding:8px 10px}
+input,select{width:100%}button{cursor:pointer;background:#20304a}button:hover{background:#2b3e5e}button:disabled{opacity:.5;cursor:wait}
+button.primary{background:#167d69;border-color:#238f79;width:100%;margin-top:16px;font-weight:600}
+a{color:var(--blue)}hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.metric{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px}
+.metric span{display:block;color:var(--muted);font-size:13px}.metric strong{font-size:24px;font-variant-numeric:tabular-nums}
+canvas{width:100%;display:block;background:#0c1525;border-radius:8px}#map{height:390px}#chart{height:180px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:10px 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.playback{display:flex;align-items:center;gap:12px;margin:16px 0}.playback input{flex:1}.playback select{width:85px}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr);gap:16px;margin-top:16px}
+.events{max-height:210px;overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:6px;border-bottom:1px solid var(--line)}
+.events button{padding:2px 7px;font-size:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#error{color:var(--red);white-space:pre-wrap;margin-top:12px}.badge{border:1px solid var(--line);padding:6px 12px;border-radius:20px;color:var(--muted);font-size:13px}
+.hidden{display:none!important}small{color:var(--muted);display:block;margin-top:8px}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:12px}header{padding:18px;align-items:flex-start;flex-direction:column}.metrics{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<div><h1>Flight Navigation Explorer</h1><p>Inspect how a drone estimates its position when GNSS is spoofed or unavailable.</p></div>
+<div class="badge" id="mode"></div>
+</header>
+<main>
+<aside>
+<div id="offline" class="hidden"><h2>Recorded flights</h2><label for="recorded">Flight</label><select id="recorded"></select></div>
+<div id="live">
+<h2>Configure a flight</h2>
+<label for="scenario">Scenario</label>
+<select id="scenario">
+<option value="spoofing">GNSS spoofing</option>
+<option value="outage">GNSS outage</option>
+<option value="maneuver">Aggressive maneuver with spoofing</option>
+<option value="nominal">Nominal flight</option>
+</select>
+<label for="seed">Random seed</label><input id="seed" type="number" min="0" max="2147483647" value="42">
+<div id="spoofControls">
+<label for="severity">Spoofing displacement (m)</label><input id="severity" type="number" min="0" max="100" value="35">
+<label for="probability">Spoofed measurements (%)</label><input id="probability" type="number" min="0" max="80" value="25">
+</div>
+<div id="outageControls" class="hidden">
+<label for="outageStart">Outage starts (s)</label><input id="outageStart" type="number" min="0" max="39" value="12">
+<label for="outageEnd">Outage ends (s)</label><input id="outageEnd" type="number" min="1" max="40" value="28">
+</div>
+<button class="primary" id="run">Run flight</button>
+<hr>
+<h2>Replay your sensor log</h2>
+<label for="file">CSV file</label><input id="file" type="file" accept=".csv,text/csv">
+<label for="initial">Initial state before the first sample</label>
+<input id="initial" value="0, 0, 120, 12, 0, 0">
+<small>px, py, pz (m), vx, vy, vz (m/s). Acceleration must be expressed in the world frame with gravity removed.</small>
+<button class="primary" id="upload">Analyze CSV</button>
+<small><a href="/sample.csv" download="sample-flight.csv">Download an example CSV</a>. Files are processed locally by this application.</small>
+</div>
+<div id="error" role="alert"></div>
+<hr>
+<h2>Save this flight</h2>
+<div class="actions"><button id="saveHtml">Offline HTML</button><button id="saveJson">JSON data</button></div>
+</aside>
+<div>
+<section class="card" style="margin-bottom:16px">
+<h2 id="title"></h2><p id="description"></p>
+</section>
+<div class="metrics">
+<div class="metric"><span>Protected filter RMSE</span><strong id="protectedRmse"></strong></div>
+<div class="metric"><span>Ungated filter RMSE</span><strong id="baselineRmse"></strong></div>
+<div class="metric"><span>GNSS measurements rejected</span><strong id="rejected"></strong></div>
+<div class="metric"><span>Current navigation state</span><strong id="status" style="font-size:19px"></strong></div>
+</div>
+<section class="card">
+<h2>Horizontal trajectory</h2>
+<canvas id="map" aria-label="Horizontal flight trajectory"></canvas>
+<div class="legend">
+<span><i class="dot" style="background:#e8eef8"></i>Reference</span>
+<span><i class="dot" style="background:#45d6b0"></i>Protected filter</span>
+<span><i class="dot" style="background:#ffb454"></i>Ungated filter</span>
+<span><i class="dot" style="background:#ff6b7a"></i>Rejected GNSS</span>
+</div>
+<div class="playback"><button id="play">Play</button><input id="timeline" type="range" min="0" value="0" aria-label="Flight timeline"><span id="time"></span>
+<select id="speed" aria-label="Playback speed"><option value="1">1×</option><option value="2">2×</option><option value="4" selected>4×</option><option value="8">8×</option></select></div>
+<p id="current"></p>
+</section>
+<div class="grid">
+<section class="card"><h2>Position error over time</h2><canvas id="chart" aria-label="Position error over time"></canvas></section>
+<section class="card"><h2>Rejected measurements</h2><div class="events"><table><thead><tr><th>Time</th><th>Sensor</th><th>NIS</th></tr></thead><tbody id="events"></tbody></table></div></section>
+</div>
+</div>
+</main>
+<script id="data" type="application/json">__EXPLORER_DATA__</script>
+<script>
+"use strict";
+const initialData = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+let replay = initialData.replays[0], index = 0, playing = false, previous = null, clock = 0;
+const colors = {truth:"#e8eef8", protected:"#45d6b0", baseline:"#ffb454"};
+
+function stop(){playing=false;$("play").textContent="Play";previous=null;}
+function metric(v){return v===null ? "Unavailable" : v.toFixed(2)+" m";}
+function load(data){
+ stop(); replay=data; index=replay.frames.length-1;
+ $("title").textContent=replay.title;
+ $("description").textContent=(replay.source==="synthetic"?"Synthetic flight. ":"User-supplied sensor log. ")+"Both filters receive the same measurements. The protected filter rejects measurements that disagree with its prediction.";
+ $("protectedRmse").textContent=metric(replay.metrics.protected_rmse_m);
+ $("baselineRmse").textContent=metric(replay.metrics.baseline_rmse_m);
+ $("rejected").textContent=replay.metrics.gnss_rejected+" / "+replay.metrics.gnss_received;
+ $("timeline").max=String(replay.frames.length-1);
+ const body=$("events");body.replaceChildren();
+ if(!replay.events.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=3;td.textContent="No rejected measurements";tr.append(td);body.append(tr);}
+ for(const event of replay.events){
+   const tr=document.createElement("tr");
+   const td=document.createElement("td"),button=document.createElement("button");
+   button.textContent=event.t.toFixed(2)+" s";
+   button.onclick=()=>{stop();index=event.index;draw();};td.append(button);tr.append(td);
+   for(const value of [event.sensor,event.nis===null?"Invalid":event.nis.toFixed(2)]){
+     const cell=document.createElement("td");cell.textContent=value;tr.append(cell);
+   }
+   body.append(tr);
+ }
+ draw();
+}
+function canvas(id){
+ const c=$(id),r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;
+ c.width=Math.max(1,Math.round(r.width*d));c.height=Math.max(1,Math.round(r.height*d));
+ const ctx=c.getContext("2d");ctx.scale(d,d);return {ctx,w:r.width,h:r.height};
+}
+function draw(){
+ const frames=replay.frames,f=frames[index];
+ $("timeline").value=String(index);
+ $("time").textContent=f.t.toFixed(2)+" s";
+ $("status").textContent=f.status;
+ $("current").textContent="Position: "+f.protected.map(v=>v.toFixed(1)).join(", ")+" m · Position uncertainty: "+f.uncertainty.toFixed(2)+" m (RMS standard deviation)";
+ let {ctx,w,h}=canvas("map");
+ let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+ for(const row of frames)for(const key of ["truth","protected","baseline","gnss"]){
+   const p=row[key];if(!p)continue;
+   minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]);
+ }
+ const pad=42,scale=Math.min((w-2*pad)/Math.max(maxX-minX,10),(h-2*pad)/Math.max(maxY-minY,10));
+ const cx=(minX+maxX)/2,cy=(minY+maxY)/2;
+ const X=x=>w/2+(x-cx)*scale,Y=y=>h/2-(y-cy)*scale;
+ ctx.font="12px system-ui";ctx.lineWidth=1;
+ const raw=80/scale,pow=Math.pow(10,Math.floor(Math.log10(raw))),norm=raw/pow;
+ const step=(norm<2?1:norm<5?2:5)*pow;
+ ctx.strokeStyle="#223149";ctx.fillStyle="#9aabc2";
+ for(let x=Math.ceil((cx-w/2/scale)/step)*step,n=0;x<=cx+w/2/scale&&n<100;x+=step,n++){
+   ctx.beginPath();ctx.moveTo(X(x),0);ctx.lineTo(X(x),h);ctx.stroke();ctx.fillText(Number(x.toFixed(2))+" m",X(x)+4,h-8);
+ }
+ for(let y=Math.ceil((cy-h/2/scale)/step)*step,n=0;y<=cy+h/2/scale&&n<100;y+=step,n++){
+   ctx.beginPath();ctx.moveTo(0,Y(y));ctx.lineTo(w,Y(y));ctx.stroke();ctx.fillText(Number(y.toFixed(2))+" m",5,Y(y)-4);
+ }
+ for(let i=0;i<=index;i++){
+   const row=frames[i];
+   if(row.gnss_status==="rejected"){
+     const x=X(row.gnss[0]),y=Y(row.gnss[1]);ctx.strokeStyle="#ff6b7a";ctx.lineWidth=1.5;
+     ctx.beginPath();ctx.moveTo(x-3,y-3);ctx.lineTo(x+3,y+3);ctx.moveTo(x+3,y-3);ctx.lineTo(x-3,y+3);ctx.stroke();
+   }
+ }
+ for(const key of ["truth","baseline","protected"]){
+   ctx.strokeStyle=colors[key];ctx.lineWidth=key==="protected"?2.5:1.8;ctx.beginPath();
+   let active=false;
+   for(let i=0;i<=index;i++){
+     const p=frames[i][key];if(!p){active=false;continue;}
+     if(active)ctx.lineTo(X(p[0]),Y(p[1]));else{ctx.moveTo(X(p[0]),Y(p[1]));active=true;}
+   }
+   ctx.stroke();
+ }
+ ctx.fillStyle=colors.protected;ctx.beginPath();ctx.arc(X(f.protected[0]),Y(f.protected[1]),5,0,Math.PI*2);ctx.fill();
+
+ ({ctx,w,h}=canvas("chart"));
+ if(!replay.metrics.reference_samples){
+   ctx.fillStyle="#9aabc2";ctx.font="14px system-ui";ctx.fillText("No reference trajectory supplied; position error is unavailable.",18,40);return;
+ }
+ let maxError=1;
+ for(const row of frames)for(const key of ["protected_error","baseline_error"])if(row[key]!==null)maxError=Math.max(maxError,row[key]);
+ const left=48,right=w-14,top=14,bottom=h-28,end=frames[frames.length-1].t;
+ const TX=t=>left+(right-left)*t/end,EY=e=>bottom-(bottom-top)*e/maxError;
+ ctx.font="12px system-ui";ctx.fillStyle="#9aabc2";ctx.strokeStyle="#26354d";ctx.lineWidth=1;
+ for(let k=0;k<=2;k++){
+   const e=maxError*k/2;ctx.beginPath();ctx.moveTo(left,EY(e));ctx.lineTo(right,EY(e));ctx.stroke();ctx.fillText(e.toFixed(1),4,EY(e)+4);
+ }
+ ctx.fillText("0 s",left,h-7);ctx.fillText(end.toFixed(1)+" s",right-42,h-7);
+ for(const key of ["baseline","protected"]){
+   ctx.strokeStyle=colors[key];ctx.lineWidth=1.8;ctx.beginPath();let active=false;
+   for(const row of frames){
+     const e=row[key+"_error"];if(e===null){active=false;continue;}
+     if(active)ctx.lineTo(TX(row.t),EY(e));else{ctx.moveTo(TX(row.t),EY(e));active=true;}
+   }ctx.stroke();
+ }
+ ctx.strokeStyle="#8db7ff";ctx.beginPath();ctx.moveTo(TX(f.t),top);ctx.lineTo(TX(f.t),bottom);ctx.stroke();
+}
+function animate(now){
+ if(playing){
+   if(previous!==null)clock+=(now-previous)/1000*Number($("speed").value);
+   previous=now;
+   while(index<replay.frames.length-1&&replay.frames[index+1].t<=clock)index++;
+   if(index>=replay.frames.length-1)stop();
+   draw();
+ }
+ requestAnimationFrame(animate);
+}
+$("play").onclick=()=>{
+ if(playing){stop();return;}
+ if(index>=replay.frames.length-1)index=0;
+ clock=replay.frames[index].t;playing=true;previous=null;$("play").textContent="Pause";
+};
+$("timeline").oninput=()=>{stop();index=Number($("timeline").value);draw();};
+function controls(){
+ const s=$("scenario").value;
+ $("spoofControls").classList.toggle("hidden",!(s==="spoofing"||s==="maneuver"));
+ $("outageControls").classList.toggle("hidden",s!=="outage");
+}
+$("scenario").onchange=controls;
+function value(id){
+ const raw=$(id).value.trim();
+ if(raw==="")throw new Error("Please fill in "+$(id).labels[0].textContent.toLowerCase()+".");
+ return Number(raw);
+}
+async function request(build){
+ $("error").textContent="";$("run").disabled=true;$("upload").disabled=true;
+ try{
+   const options=await build();
+   const response=await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(options)});
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error||"Unable to analyze flight");
+   load(data);
+ }catch(e){$("error").textContent=e.message;}
+ finally{$("run").disabled=false;$("upload").disabled=false;}
+}
+$("run").onclick=()=>request(()=>{
+ const s=$("scenario").value,o={scenario:s,seed:value("seed")};
+ if(s==="spoofing"||s==="maneuver"){o.severity=value("severity");o.probability=value("probability")/100;}
+ if(s==="outage"){o.outage_start=value("outageStart");o.outage_end=value("outageEnd");}
+ return o;
+});
+$("upload").onclick=()=>request(async()=>{
+ const file=$("file").files[0];if(!file)throw new Error("Choose a CSV file first.");
+ if(file.size>2000000)throw new Error("CSV input exceeds 2 MB.");
+ const parts=$("initial").value.split(",");
+ if(parts.length!==6||parts.some(p=>p.trim()===""))throw new Error("Enter six comma-separated initial state values.");
+ return {csv:await file.text(),initial_state:parts.map(Number)};
+});
+function download(content,name,type){
+ const blob=new Blob([content],{type});
+ const next=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=next;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(next),1000);
+}
+$("saveJson").onclick=()=>download(JSON.stringify(replay,null,2),"flight-replay.json","application/json");
+$("saveHtml").onclick=()=>{
+ const doc=document.documentElement.cloneNode(true);
+ const data=JSON.stringify({replays:[replay],live:false}).replace(/&/g,"\\u0026").replace(/</g,"\\u003c").replace(/>/g,"\\u003e");
+ doc.querySelector("#data").textContent=data;
+ doc.querySelector("#offline select").replaceChildren();
+ doc.querySelector("#events").replaceChildren();
+ download("<!doctype html>\n"+doc.outerHTML,"flight-replay.html","text/html");
+};
+if(initialData.live){$("mode").textContent="Local interactive application";}
+else{
+ $("mode").textContent="Offline replay";$("live").classList.add("hidden");$("offline").classList.remove("hidden");
+ initialData.replays.forEach((r,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=r.title;$("recorded").append(o);});
+ $("recorded").onchange=()=>load(initialData.replays[Number($("recorded").value)]);
+}
+controls();load(replay);window.addEventListener("resize",draw);requestAnimationFrame(animate);
+</script>
+</body>
+</html>

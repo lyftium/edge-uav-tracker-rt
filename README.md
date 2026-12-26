@@ -21,6 +21,29 @@ drone-tracking-studio sample --out sample-detections.json
 drone-tracking-studio export --input sample-detections.json --out custom-demo.html
 ```
 
+## 3D tracking with sensor fusion
+
+The 3D replay connects this tracker to the six-state filter from `edge-sensor-fusion-ekf`. It estimates the observer's position from inertial and GNSS data, transforms camera and range measurements into world coordinates, and associates anonymous measurements with 3D tracks.
+
+```bash
+drone-tracking-3d export --out tracking-3d.html
+drone-tracking-3d site --out static-site
+```
+
+Open `static-site/index.html` directly or copy the directory to any static web host, including a subdirectory of GitHub Pages. All links are relative and no server-side application is needed. The site contains the 3D fusion replay, Drone Tracking Studio and Flight Navigation Explorer.
+
+The default replay uses all 154 frames of the public [KITTI tracking sequence 0000](https://www.cvlibs.net/datasets/kitti/eval_tracking.php), recorded by a road vehicle. It includes the original annotations, calibration and GPS/IMU data. Camera and range measurements are **simulated from those annotations**; monocular depth assumes known object height. A separate synthetic aerial scene is also included. The viewer compares three methods and lets you replay a camera interruption or range and GNSS faults.
+
+```bash
+# Convert another downloaded KITTI sequence, inspect or edit the JSON, then replay it.
+drone-tracking-3d convert --kitti /path/to/training --sequence 0003 --out recording.json
+drone-tracking-3d export --input recording.json --out custom-3d.html
+```
+
+The JSON contains camera calibration and synchronized observer poses. Each observer pose describes the camera in world coordinates, with a camera-to-world rotation matrix. To replay external measurements, add `camera` and `range` lists to every frame. Camera entries contain `u`, `v` and estimated `depth`; range entries are `[x, y, z]` points in camera coordinates. Reference annotations are optional in that case and are used only for evaluation.
+
+The KITTI data in `src/edge_uav_tracker/data/kitti-0000/` is distributed separately from the MIT-licensed code, under CC BY-NC-SA 3.0. See that directory's `NOTICE.txt`.
+
 ## Import format
 
 ```json
@@ -57,7 +80,7 @@ drone-tracking-studio export --mot /path/to/sequence --start-frame 1 --max-frame
 
 Each file uses comma-separated rows beginning with `frame,id,left,top,width,height,confidence`. Frames are numbered from 1. The importer preserves empty frames, clips boxes to the image, and ignores annotations marked as inactive. If a frame contains more than 80 detections, it keeps the 80 with the highest confidence. The studio reports these adjustments.
 
-For detections whose confidence is `-1`, provide an explicit replacement, for example `--unscored-confidence 0.9`. Use **MOTChallenge tracks** to export the appearance-assisted tracks with the original frame numbers. When attaching a video, start it at the first imported frame. No dataset is downloaded or redistributed by this project.
+For detections whose confidence is `-1`, provide an explicit replacement, for example `--unscored-confidence 0.9`. Use **MOTChallenge tracks** to export the appearance-assisted tracks with the original frame numbers. When attaching a video, start it at the first imported frame. The MOTChallenge importer does not download or redistribute MOTChallenge data.
 
 ## Tracking engine
 

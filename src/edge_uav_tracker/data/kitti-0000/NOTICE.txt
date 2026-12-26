@@ -1,0 +1,13 @@
+KITTI Tracking Benchmark, training sequence 0000.
+Andreas Geiger, Philip Lenz and Raquel Urtasun.
+https://www.cvlibs.net/datasets/kitti/eval_tracking.php
+
+License: Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported
+https://creativecommons.org/licenses/by-nc-sa/3.0/
+
+Unmodified files from the official KITTI downloads:
+https://s3.eu-central-1.amazonaws.com/avg-kitti/data_tracking_label_2.zip
+https://s3.eu-central-1.amazonaws.com/avg-kitti/data_tracking_calib.zip
+https://s3.eu-central-1.amazonaws.com/avg-kitti/data_tracking_oxts.zip
+
+These data files and derived replays are excluded from the code's MIT license.
