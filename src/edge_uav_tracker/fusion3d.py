@@ -90,10 +90,12 @@ def project(p, point):
 
 
 def backproject(p, u, v, depth):
-    # KITTI rectified projection: P = [[fx,0,cx,tx],[0,fy,cy,ty],[0,0,1,0]].
+    # KITTI rectified projection can include a forward offset in the last row:
+    # P = [[fx,0,cx,tx],[0,fy,cy,ty],[0,0,1,tz]].
+    projected_depth = depth + p[11]
     return [
-        ((u - p[2]) * depth - p[3]) / p[0],
-        ((v - p[6]) * depth - p[7]) / p[5],
+        (u * projected_depth - p[2] * depth - p[3]) / p[0],
+        (v * projected_depth - p[6] * depth - p[7]) / p[5],
         depth,
     ]
 
@@ -269,7 +271,7 @@ def validate(data):
     number(data["width"], "width", 16, 8192)
     number(data["height"], "height", 16, 8192)
     p = vec(data["projection"], 12, "projection")
-    if p[0] <= 0 or p[5] <= 0 or any(abs(p[i]) > 1e-8 for i in (1, 4, 8, 9, 11)) or abs(p[10] - 1) > 1e-8:
+    if p[0] <= 0 or p[5] <= 0 or any(abs(p[i]) > 1e-8 for i in (1, 4, 8, 9)) or abs(p[11]) > 0.1 or abs(p[10] - 1) > 1e-8:
         raise ValueError("projection must be a rectified pinhole projection matrix")
     frames = data["frames"]
     if not isinstance(frames, list) or not 1 <= len(frames) <= 300:
@@ -657,6 +659,18 @@ def build_site(out, replays=None):
             content = content.replace("<body>", "<body>" + back, 1)
         folder = out / name
         folder.mkdir(parents=True, exist_ok=True)
+        if name == "tracking":
+            content = content.replace('href="/sample.json"', 'href="./sample.json"')
+            (folder / "sample.json").write_text(
+                json.dumps(studio.sample_sequence(), separators=(",", ":"), allow_nan=False),
+                encoding="utf-8",
+            )
+        elif name == "navigation":
+            content = content.replace('href="/sample.csv"', 'href="./sample.csv"')
+            (folder / "sample.csv").write_text(
+                explorer.export_csv(explorer.synthetic_flight({"scenario": "spoofing"})),
+                encoding="utf-8",
+            )
         (folder / "index.html").write_text(content, encoding="utf-8")
     landing = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
