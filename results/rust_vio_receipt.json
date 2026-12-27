@@ -1,0 +1,1 @@
+{"engine":"rust-std","targets":16,"frames":200,"p50_us":4.21,"p95_us":12.67,"p99_us":199.17,"vio_frontend":{"points":100,"undistort_rmse_px":0.00000008,"undistort_max_err_px":0.00000078,"obstruction_tp":30,"obstruction_fp":0,"obstruction_fn":0,"obstruction_tn":10,"vio_p50_us":9.88,"vio_p95_us":14.88,"vio_p99_us":44.58}}

@@ -137,6 +137,13 @@ Synthetic benchmark receipt ([`results/vio_frontend_receipt.json`](results/vio_f
 python -m edge_uav_tracker.vio_frontend --out results/vio_frontend_receipt.json
 ```
 
+Native zero-crate Rust (`#![forbid(unsafe_code)]`, `rust/src/main.rs`) runs the Brown-Conrady undistortion (100 points) and 24×24 optical obstruction check (40 synthetic frames) in the same standalone microbenchmark ([`results/rust_vio_receipt.json`](results/rust_vio_receipt.json), `cargo run --release`):
+
+- Undistortion round-trip: RMSE `0.00000008 px` (`8e-8 px`), max `0.00000078 px` (`7.8e-7 px`), `n=100` points.
+- Obstruction detection (`24×24`, 40 synthetic frames): TP `30`, FP `0`, FN `0`, TN `10`.
+- Per-iteration latency (100 undistortions + 1 obstruction check, CPU): p50 `9.88 µs`, p95 `14.88 µs`, p99 `44.58 µs` (synthetic CPU microbenchmark; not flight hardware).
+- Motion-only tracker core in the same run (`16` targets, `200` frames): p50 `4.21 µs`, p95 `12.67 µs`, p99 `199.17 µs`.
+
 ## Quick start
 
 ```bash
