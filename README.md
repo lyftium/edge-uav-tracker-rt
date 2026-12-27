@@ -115,6 +115,28 @@ The separate Rust microbenchmark (16 targets, 200 frames, motion only) measured 
 
 All trajectories, detections and appearance descriptors are synthetic. The Rust implementation is a standalone microbenchmark and does not include the Python tracker's full lifecycle or Re-ID logic. No measurements were taken on an embedded device.
 
+## VIO Front-End, Camera Calibration & Obstruction Detection
+
+`src/edge_uav_tracker/vio_frontend.py` adds pure-Python, zero-dependency front-end primitives complementary to the 2D/3D tracker:
+
+- **Camera intrinsics & Brown-Conrady distortion** (`CameraIntrinsics`): parses KITTI `calib.txt` `P2:` intrinsics, projects 3D points with radial/tangential distortion (`k1, k2, p1, p2, k3`), and iteratively undistorts pixels back to the normalized image plane.
+- **Seeded RANSAC 2D similarity motion** (`ransac_translation_homography`): rejects dynamic clutter outliers from 2-point minimal samples between consecutive frames with least-squares inlier refitting.
+- **Optical obstruction detector** (`detect_optical_obstruction`): classifies grayscale frames as `CLEAR`, `OCCLUDED` (full dark cover or 2×2 quadrant contrast collapse), `BLURRED` (discrete 2D Laplacian variance), or `SATURATED` (glare).
+
+Synthetic benchmark receipt ([`results/vio_frontend_receipt.json`](results/vio_frontend_receipt.json), `seed=2026`, Python 3.11 stdlib):
+
+| Check | Measured result | Scope / limit |
+|---|---|---|
+| Brown-Conrady round-trip (`n=100` 3D pts) | RMSE `2.5e-7 px`, max `2.54e-6 px` | Known distortion model, no calibration noise |
+| KITTI-0000 `P2:` intrinsic parse | `fx=fy=721.5377`, `cx=609.5593`, `cy=172.854` | Matches bundled `src/edge_uav_tracker/data/kitti-0000/calib.txt` |
+| Seeded RANSAC (`40` frames, `40%` outliers) | Precision `0.9992`, recall `1.0`, F1 `0.9996`, RMSE `0.6165 px` | Synthetic 2D correspondences, not raw image keypoints |
+| Obstruction detection (`40` frames, `24×24`) | Accuracy `40/40` (`1.0`), `0` false negatives | Synthetic grayscale grids, not flight-recorded lens fouling |
+| Per-call latency (`n=80` calls, CPU) | p50 `0.669 ms`, p95 `1.3282 ms`, p99 `1.6746 ms` | Single-threaded Python benchmark, not embedded flight hardware |
+
+```bash
+python -m edge_uav_tracker.vio_frontend --out results/vio_frontend_receipt.json
+```
+
 ## Quick start
 
 ```bash

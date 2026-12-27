@@ -1,0 +1,39 @@
+{
+  "schema": "edge_uav_tracker.vio_frontend_receipt.v1",
+  "seed": 2026,
+  "synthetic": true,
+  "calibration": {
+    "n_points": 100,
+    "roundtrip_rmse_px": 2.5e-07,
+    "roundtrip_max_px": 2.54e-06,
+    "kitti_p2": {
+      "fx": 721.5377,
+      "fy": 721.5377,
+      "cx": 609.5593,
+      "cy": 172.854
+    }
+  },
+  "ransac": {
+    "n_frames": 40,
+    "outlier_fraction": 0.4,
+    "threshold_px": 2.0,
+    "iterations": 120,
+    "precision": 0.9992,
+    "recall": 1.0,
+    "f1": 0.9996,
+    "mean_inlier_rmse_px": 0.6165
+  },
+  "obstruction": {
+    "n_frames": 40,
+    "grid_size": "24x24",
+    "accuracy": 1.0,
+    "correct": 40,
+    "false_negatives": 0
+  },
+  "latency_ms": {
+    "n_calls": 80,
+    "p50": 0.669,
+    "p95": 1.3282,
+    "p99": 1.6746
+  }
+}
