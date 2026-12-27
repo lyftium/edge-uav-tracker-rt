@@ -144,6 +144,24 @@ Native zero-crate Rust (`#![forbid(unsafe_code)]`, `rust/src/main.rs`) runs the 
 - Per-iteration latency (100 undistortions + 1 obstruction check, CPU): p50 `9.88 µs`, p95 `14.88 µs`, p99 `44.58 µs` (synthetic CPU microbenchmark; not flight hardware).
 - Motion-only tracker core in the same run (`16` targets, `200` frames): p50 `4.21 µs`, p95 `12.67 µs`, p99 `199.17 µs`.
 
+### Native C++17 Onboard VIO, Stereo Depth & GNSS-Spoof-Gated EKF
+
+`cpp/vio_ekf_core.hpp` adds a zero-allocation, header-only C++17 (`-std=c++17 -O3 -Wall -Wextra -Werror`) onboard estimation core combining Newton-Raphson Brown-Conrady undistortion, calibrated stereo triangulation with analytic depth variance propagation (`sigma_z = Z²/(f·B) · sigma_disp`), and a 6-state Joseph-form EKF (`IMU` predict + `baro` + `optical flow` + 3-DOF $\chi^2$ GNSS-spoof gate).
+
+Measured receipt ([`results/cpp_vio_ekf_receipt.json`](results/cpp_vio_ekf_receipt.json), `seed=20261227`, Apple M1 Pro CPU, `c++17 -O3 -Wall -Wextra -Werror`):
+
+| Check | Measured result | Scope / limit |
+|---|---|---|
+| Brown-Conrady round-trip (`n=100` pts) | RMSE `8.759e-10 px`, max `6.097e-09 px` | Known distortion model, no calibration noise |
+| Calibrated stereo depth (`B=0.12 m`, `5–80 m`, `σ_d=0.25 px`) | Exact RMSE `9.301e-13 m`; noisy RMSE `6.533 m`; `95.0%` inside ±2σ | Zero/negative disparity rejected; synthetic disparities |
+| GNSS-spoof-gated EKF (`600` steps @ `20 Hz`, `45.0 m` spoof on `200` steps) | `200/200` spoofed rejected; `9/400` clean false rejects; RMSE `0.217 m` gated vs `23.188 m` ungated | `χ² = 11.345`; synthetic 20 Hz trajectory |
+| Combined step latency (`2,000` timed iters, CPU) | p50 `0.417 µs`, p95 `0.459 µs`, p99 `0.500 µs` | 1 undistort + 1 stereo + 1 EKF predict/baro/flow/GNSS; not flight hardware |
+
+```bash
+c++ -std=c++17 -O3 -Wall -Wextra -Werror cpp/bench_vio_ekf.cpp -o /tmp/bench_vio_ekf
+/tmp/bench_vio_ekf --out results/cpp_vio_ekf_receipt.json
+```
+
 ## Quick start
 
 ```bash

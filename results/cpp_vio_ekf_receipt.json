@@ -1,0 +1,41 @@
+{
+  "schema": "edge_uav_tracker.cpp_vio_ekf_receipt.v1",
+  "compiler": "c++17 -O3 -Wall -Wextra -Werror",
+  "seed": 20261227,
+  "synthetic_cpu_only": true,
+  "undistortion": {
+    "n_points": 100,
+    "rmse_px": 8.759e-10,
+    "max_err_px": 6.097e-09
+  },
+  "stereo_triangulation": {
+    "n_points": 100,
+    "baseline_m": 0.12,
+    "fx_px": 721.5377,
+    "sigma_disp_px": 0.25,
+    "exact_rmse_m": 9.301e-13,
+    "noisy_depth_rmse_m": 6.533,
+    "within_2sigma_rate": 0.950,
+    "zero_disparity_rejected": true
+  },
+  "gnss_spoof_gated_ekf": {
+    "steps": 600,
+    "rate_hz": 20,
+    "spoof_steps": 200,
+    "spoof_bias_m": 45.0,
+    "chi2_gate": 11.345,
+    "spoof_rejected": 200,
+    "clean_steps": 400,
+    "false_rejects": 9,
+    "gated_pos_rmse_m": 0.217,
+    "ungated_pos_rmse_m": 23.188
+  },
+  "step_latency_us": {
+    "timed_iters": 2000,
+    "workload": "1 undistort + 1 stereo triangulate + 1 EKF predict/baro/optflow/GNSS update",
+    "p50": 0.417,
+    "p95": 0.459,
+    "p99": 0.500
+  },
+  "limits": "Synthetic CPU microbenchmark only; not flight-recorded imagery or embedded flight hardware."
+}
