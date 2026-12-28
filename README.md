@@ -2,6 +2,9 @@
 
 An interactive application that follows multiple objects in aerial scenes and keeps their identities through occlusions and crossing paths. Compare two tracking methods side by side, draw an area to monitor, and inspect individual objects.
 
+**Can appearance cues make tracking worse?** On 40 additional synthetic sequences, TrackEval counted 138 identity switches with motion alone and 69 with appearance. Four sequences got worse. [See the failure case and reproduce the comparison](bench/README.md) · [Open the interactive study](https://lyftium.github.io/case-tracking.html#identity)
+
+
 ```bash
 pip install -e .
 drone-tracking-studio serve
