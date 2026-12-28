@@ -39,6 +39,8 @@ class FrameData:
     frame_idx: int
     gt_boxes: dict[int, BBox]
     detections: list[Detection]
+    camera_shift: tuple[float, float] = (0.0, 0.0)
+    camera_rot_rad: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -57,6 +59,9 @@ class ScenarioConfig:
     clutter_rate: float = 1.5
     embed_noise: float = 0.18
     crossing_pairs: bool = False
+    camera_slew_px: float = 0.0
+    camera_roll_deg: float = 0.0
+    cmc_noise_px: float = 0.8
 
 
 def _clamp_box(cx: float, cy: float, w: float, h: float, width: float, height: float) -> BBox:
@@ -105,10 +110,38 @@ def generate_scenario(cfg: ScenarioConfig) -> list[FrameData]:
             }
         )
 
+    img_cx = 0.5 * cfg.width
+    img_cy = 0.5 * cfg.height
     frames: list[FrameData] = []
     for frame_idx in range(cfg.num_frames):
         gt_boxes: dict[int, BBox] = {}
         detections: list[Detection] = []
+
+        cam_dx = 0.0
+        cam_dy = 0.0
+        cam_dtheta = 0.0
+        est_dx = 0.0
+        est_dy = 0.0
+        est_dtheta = 0.0
+        if cfg.camera_slew_px > 0.0 or cfg.camera_roll_deg > 0.0:
+            # Periodic non-smooth aerial bank / gimbal slew impulses (every 12 frames)
+            if frame_idx > 2 and (frame_idx % 12 == 0 or frame_idx % 12 == 1):
+                sign = 1.0 if (frame_idx // 12) % 2 == 0 else -1.0
+                cam_dx = sign * cfg.camera_slew_px
+                cam_dy = -sign * 0.45 * cfg.camera_slew_px
+                cam_dtheta = math.radians(sign * cfg.camera_roll_deg)
+                est_dx = cam_dx + rng.gauss(0.0, cfg.cmc_noise_px)
+                est_dy = cam_dy + rng.gauss(0.0, cfg.cmc_noise_px)
+                est_dtheta = cam_dtheta + math.radians(rng.gauss(0.0, 0.08))
+            cos_c, sin_c = math.cos(cam_dtheta), math.sin(cam_dtheta)
+            for t in targets:
+                rx = t["cx"] - img_cx
+                ry = t["cy"] - img_cy
+                t["cx"] = max(45.0, min(cfg.width - 45.0, img_cx + cos_c * rx - sin_c * ry + cam_dx))
+                t["cy"] = max(45.0, min(cfg.height - 45.0, img_cy + sin_c * rx + cos_c * ry + cam_dy))
+                tvx = cos_c * t["vx"] - sin_c * t["vy"]
+                tvy = sin_c * t["vx"] + cos_c * t["vy"]
+                t["vx"], t["vy"] = tvx, tvy
 
         for t in targets:
             turn_sigma = 0.015 if cfg.crossing_pairs else 0.03
@@ -180,5 +213,13 @@ def generate_scenario(cfg: ScenarioConfig) -> list[FrameData]:
             )
 
         rng.shuffle(detections)
-        frames.append(FrameData(frame_idx=frame_idx, gt_boxes=gt_boxes, detections=detections))
+        frames.append(
+            FrameData(
+                frame_idx=frame_idx,
+                gt_boxes=gt_boxes,
+                detections=detections,
+                camera_shift=(est_dx, est_dy),
+                camera_rot_rad=est_dtheta,
+            )
+        )
     return frames

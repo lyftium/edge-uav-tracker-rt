@@ -29,6 +29,7 @@ class TrackerConfig:
     iou_gate: float = 0.15
     maha_gate: float = 25.0
     use_reid: bool = True
+    use_cmc: bool = True
     reid_weight: float = 0.45
     reid_gate: float = 0.45
     reid_ema_alpha: float = 0.20
@@ -120,10 +121,20 @@ class MultiObjectTracker:
         unmatched_d = [di for di in det_indices if di not in matched_d]
         return matches, unmatched_t, unmatched_d
 
-    def step(self, detections: list[Detection], dt: float = 1.0) -> dict[int, BBox]:
+    def step(
+        self,
+        detections: list[Detection],
+        dt: float = 1.0,
+        *,
+        camera_shift: tuple[float, float] = (0.0, 0.0),
+        camera_rot_rad: float = 0.0,
+    ) -> dict[int, BBox]:
         """Advance one frame and return confirmed active {track_id: bbox}."""
+        use_cmc = self.cfg.use_cmc and (camera_shift != (0.0, 0.0) or camera_rot_rad != 0.0)
         for tr in self._tracks:
             tr.kf.predict(dt)
+            if use_cmc:
+                tr.kf.apply_cmc(camera_shift[0], camera_shift[1], camera_rot_rad)
             tr.age += 1
             tr.time_since_update += 1
 

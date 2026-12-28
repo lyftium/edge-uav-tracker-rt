@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 
 BBox = tuple[float, float, float, float]  # (x1, y1, x2, y2)
 
@@ -101,6 +102,32 @@ class ConstantVelocityBoxKalman:
         cx = self.fx.predict(dt, self.q_pos, self.q_vel)
         cy = self.fy.predict(dt, self.q_pos, self.q_vel)
         return cxcywh_to_bbox(cx, cy, self.w, self.h)
+
+    def apply_cmc(
+        self,
+        dx: float,
+        dy: float,
+        dtheta: float = 0.0,
+        img_cx: float = 640.0,
+        img_cy: float = 360.0,
+    ) -> None:
+        """Apply camera motion compensation (rigid roll + pan/tilt shift) to predicted state."""
+        if dx == 0.0 and dy == 0.0 and dtheta == 0.0:
+            return
+        if dtheta != 0.0:
+            cos_t = math.cos(dtheta)
+            sin_t = math.sin(dtheta)
+            rx = self.fx.pos - img_cx
+            ry = self.fy.pos - img_cy
+            self.fx.pos = img_cx + cos_t * rx - sin_t * ry + dx
+            self.fy.pos = img_cy + sin_t * rx + cos_t * ry + dy
+            vx = self.fx.vel
+            vy = self.fy.vel
+            self.fx.vel = cos_t * vx - sin_t * vy
+            self.fy.vel = sin_t * vx + cos_t * vy
+        else:
+            self.fx.pos += dx
+            self.fy.pos += dy
 
     def update(self, bbox: BBox) -> BBox:
         cx, cy, w, h = bbox_to_cxcywh(bbox)

@@ -59,3 +59,11 @@ def test_benchmark_regression_gate_passes() -> None:
     assert receipt["gates"]["passed"] is True
     assert receipt["aggregate"]["mean_mota"] >= 0.70
     assert receipt["aggregate"]["mean_idf1"] >= 0.75
+
+
+def test_cmc_improves_tracking_under_non_smooth_ego_motion() -> None:
+    receipt = run_benchmark(p99_budget_ms=25.0, min_mean_mota=0.70, min_mean_idf1=0.75)
+    cmc = receipt["cmc_ablation"]
+    assert cmc["cmc_on_idf1"] > cmc["cmc_off_idf1"]
+    assert cmc["cmc_on_idsw"] < cmc["cmc_off_idsw"]
+    assert cmc["cmc_on_mota"] > cmc["cmc_off_mota"]

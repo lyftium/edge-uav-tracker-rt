@@ -109,6 +109,17 @@ Synthetic benchmark, 120 frames per scenario, Python 3.13.5 on x86_64 CPU. Raw d
 
 Across the four scenarios, enabling appearance Re-ID changed mean IDF1 from 0.9011 to 0.9242 and reduced ID switches from 23 to 6.
 
+### Non-smooth ego-motion & Camera Motion Compensation (CMC) ablation
+
+On the synthetic `non_smooth_ego_motion_cmc` scenario (`seed=7777`, 120 frames, 10 targets, periodic ±38 px gimbal slew and ±3.0° bank roll impulses with 0.8 px VIO estimation noise; Python 3.11.3 arm64, `results/bench_receipt.json`):
+
+| Mode | MOTA | IDF1 | ID switches | p99 (ms) |
+|---|---:|---:|---:|---:|
+| CMC **off** (motion + Re-ID only) | 0.5350 | 0.2054 | 113 | — |
+| CMC **on** (`apply_cmc` + motion + Re-ID) | 0.9158 | 0.7703 | 10 | 1.401 |
+
+Applying rigid frame-to-frame camera motion compensation before gating reduced ID switches from 113 to 10 (−91.2%), raised IDF1 from 0.2054 to 0.7703, and raised MOTA from 0.5350 to 0.9158.
+
 The separate Rust microbenchmark (16 targets, 200 frames, motion only) measured p50 3.40 µs, p95 4.31 µs and p99 4.96 µs. It uses a simpler workload than the Python benchmark, so the two latencies are not a direct speed comparison.
 
 ### Limitations

@@ -1,7 +1,7 @@
 {
   "benchmark": "edge-uav-tracker-rt",
-  "python": "3.13.5",
-  "machine": "x86_64",
+  "python": "3.11.3",
+  "machine": "arm64",
   "synthetic_only": true,
   "gates": {
     "min_mean_mota": 0.7,
@@ -13,13 +13,25 @@
     "mean_mota": 0.883,
     "mean_idf1": 0.9242,
     "total_id_switches": 6,
-    "worst_p99_ms": 0.449
+    "worst_p99_ms": 3.503
   },
   "reid_ablation": {
-    "motion_only_mean_idf1": 0.9011,
+    "motion_only_mean_idf1": 0.901,
     "motion_plus_reid_mean_idf1": 0.9242,
     "motion_only_total_idsw": 23,
     "motion_plus_reid_total_idsw": 6
+  },
+  "cmc_ablation": {
+    "scenario": "non_smooth_ego_motion_cmc",
+    "camera_slew_px": 38.0,
+    "camera_roll_deg": 3.0,
+    "cmc_off_mota": 0.535,
+    "cmc_on_mota": 0.9158,
+    "cmc_off_idf1": 0.2054,
+    "cmc_on_idf1": 0.7703,
+    "cmc_off_idsw": 113,
+    "cmc_on_idsw": 10,
+    "cmc_on_p99_ms": 1.401
   },
   "scenarios": [
     {
@@ -40,10 +52,10 @@
         "idf1": 0.9673
       },
       "latency_ms": {
-        "p50": 0.124,
-        "p95": 0.189,
-        "p99": 0.24,
-        "max": 0.254
+        "p50": 0.173,
+        "p95": 0.544,
+        "p99": 1.217,
+        "max": 1.295
       }
     },
     {
@@ -64,10 +76,10 @@
         "idf1": 0.8809
       },
       "latency_ms": {
-        "p50": 0.226,
-        "p95": 0.326,
-        "p99": 0.383,
-        "max": 0.398
+        "p50": 0.247,
+        "p95": 0.56,
+        "p99": 1.401,
+        "max": 1.649
       }
     },
     {
@@ -88,10 +100,10 @@
         "idf1": 0.9255
       },
       "latency_ms": {
-        "p50": 0.158,
-        "p95": 0.205,
-        "p99": 0.246,
-        "max": 0.366
+        "p50": 0.242,
+        "p95": 0.669,
+        "p99": 1.585,
+        "max": 1.664
       }
     },
     {
@@ -112,10 +124,10 @@
         "idf1": 0.9229
       },
       "latency_ms": {
-        "p50": 0.305,
-        "p95": 0.415,
-        "p99": 0.449,
-        "max": 0.45
+        "p50": 0.584,
+        "p95": 1.77,
+        "p99": 3.503,
+        "max": 4.015
       }
     }
   ]
