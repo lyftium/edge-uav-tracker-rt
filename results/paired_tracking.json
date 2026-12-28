@@ -1,0 +1,1113 @@
+{
+  "trackeval": "12c8791b303e0a0b50f753af204249e622d0281a",
+  "numpy": "2.4.6",
+  "scipy": "1.17.1",
+  "original": {
+    "sequences": 4,
+    "frames": 480,
+    "improved": 2,
+    "tied": 2,
+    "worse": 0,
+    "motion": {
+      "idf1": 0.9034523659045166,
+      "switches": 15,
+      "local_idf1": 0.90105,
+      "local_switches": 23,
+      "HOTA": 0.6831238010060985,
+      "AssA": 0.6750213496962078,
+      "DetA": 0.6918184428359628
+    },
+    "appearance": {
+      "idf1": 0.9243733582664673,
+      "switches": 4,
+      "local_idf1": 0.92415,
+      "local_switches": 6,
+      "HOTA": 0.7001320555301662,
+      "AssA": 0.6963693250201207,
+      "DetA": 0.7040576903178604
+    }
+  },
+  "additional": {
+    "sequences": 40,
+    "frames": 4800,
+    "improved": 30,
+    "tied": 6,
+    "worse": 4,
+    "motion": {
+      "idf1": 0.8647227455935093,
+      "switches": 138,
+      "local_idf1": 0.86397,
+      "local_switches": 154,
+      "HOTA": 0.6630207721100778,
+      "AssA": 0.6455917944576428,
+      "DetA": 0.681461052726415
+    },
+    "appearance": {
+      "idf1": 0.9095686807820453,
+      "switches": 69,
+      "local_idf1": 0.909415,
+      "local_switches": 78,
+      "HOTA": 0.688699917041547,
+      "AssA": 0.6805451942683746,
+      "DetA": 0.6972697101721541
+    }
+  },
+  "sequences": [
+    {
+      "repeat": 0,
+      "scenario": "nominal_patrol",
+      "seed": 42,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.9672922252010724,
+        "switches": 0,
+        "local_idf1": 0.9673,
+        "local_switches": 0,
+        "HOTA": 0.793078996616529,
+        "AssA": 0.7952226914267698,
+        "DetA": 0.7909629450130984
+      },
+      "appearance": {
+        "idf1": 0.9672922252010724,
+        "switches": 0,
+        "local_idf1": 0.9673,
+        "local_switches": 0,
+        "HOTA": 0.7929033249485914,
+        "AssA": 0.7950897287931735,
+        "DetA": 0.7907453967462779
+      }
+    },
+    {
+      "repeat": 0,
+      "scenario": "degraded_clutter_occlusion",
+      "seed": 1337,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.8576344086021506,
+        "switches": 10,
+        "local_idf1": 0.8559,
+        "local_switches": 12,
+        "HOTA": 0.6167547575193976,
+        "AssA": 0.6157576419390086,
+        "DetA": 0.6177962610515823
+      },
+      "appearance": {
+        "idf1": 0.8817582417582418,
+        "switches": 2,
+        "local_idf1": 0.8809,
+        "local_switches": 4,
+        "HOTA": 0.6333595060811819,
+        "AssA": 0.6215761516247991,
+        "DetA": 0.6454230642307963
+      }
+    },
+    {
+      "repeat": 0,
+      "scenario": "crossing_reid_stress",
+      "seed": 31415,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.8480845442536328,
+        "switches": 3,
+        "local_idf1": 0.8402,
+        "local_switches": 9,
+        "HOTA": 0.6135536432332597,
+        "AssA": 0.5786766729813837,
+        "DetA": 0.6506448260897522
+      },
+      "appearance": {
+        "idf1": 0.925531914893617,
+        "switches": 0,
+        "local_idf1": 0.9255,
+        "local_switches": 0,
+        "HOTA": 0.6707651012125591,
+        "AssA": 0.6741157725461989,
+        "DetA": 0.6675661409173562
+      }
+    },
+    {
+      "repeat": 0,
+      "scenario": "dense_swarm_stress",
+      "seed": 2026,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.9407982855612108,
+        "switches": 2,
+        "local_idf1": 0.9408,
+        "local_switches": 2,
+        "HOTA": 0.7091078066552079,
+        "AssA": 0.710428392437669,
+        "DetA": 0.7078697391894188
+      },
+      "appearance": {
+        "idf1": 0.922911051212938,
+        "switches": 2,
+        "local_idf1": 0.9229,
+        "local_switches": 2,
+        "HOTA": 0.7035002898783325,
+        "AssA": 0.6946956471163113,
+        "DetA": 0.7124961593770112
+      }
+    },
+    {
+      "repeat": 1,
+      "scenario": "nominal_patrol",
+      "seed": 100042,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.9133439659755449,
+        "switches": 1,
+        "local_idf1": 0.9133,
+        "local_switches": 1,
+        "HOTA": 0.7717198195323757,
+        "AssA": 0.7570324076593762,
+        "DetA": 0.786694563471389
+      },
+      "appearance": {
+        "idf1": 0.8560687432867884,
+        "switches": 3,
+        "local_idf1": 0.8561,
+        "local_switches": 3,
+        "HOTA": 0.7467073749716087,
+        "AssA": 0.7030148092872484,
+        "DetA": 0.7931191089901037
+      }
+    },
+    {
+      "repeat": 1,
+      "scenario": "degraded_clutter_occlusion",
+      "seed": 101337,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.8317349607672189,
+        "switches": 5,
+        "local_idf1": 0.8317,
+        "local_switches": 5,
+        "HOTA": 0.6068604098948601,
+        "AssA": 0.5802697667572636,
+        "DetA": 0.6350611358742773
+      },
+      "appearance": {
+        "idf1": 0.8560105680317041,
+        "switches": 5,
+        "local_idf1": 0.8534,
+        "local_switches": 5,
+        "HOTA": 0.6199710600439107,
+        "AssA": 0.5956935051428246,
+        "DetA": 0.6454422767483186
+      }
+    },
+    {
+      "repeat": 1,
+      "scenario": "crossing_reid_stress",
+      "seed": 131415,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.8012232415902141,
+        "switches": 6,
+        "local_idf1": 0.7995,
+        "local_switches": 6,
+        "HOTA": 0.6064491898106514,
+        "AssA": 0.5721965199415459,
+        "DetA": 0.6428660294021102
+      },
+      "appearance": {
+        "idf1": 0.8145842596709649,
+        "switches": 5,
+        "local_idf1": 0.8146,
+        "local_switches": 5,
+        "HOTA": 0.6171075738208783,
+        "AssA": 0.5746651647283328,
+        "DetA": 0.6628332169901372
+      }
+    },
+    {
+      "repeat": 1,
+      "scenario": "dense_swarm_stress",
+      "seed": 102026,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.8836580086580087,
+        "switches": 3,
+        "local_idf1": 0.8837,
+        "local_switches": 3,
+        "HOTA": 0.6646876850753907,
+        "AssA": 0.65239025077641,
+        "DetA": 0.6773524830230285
+      },
+      "appearance": {
+        "idf1": 0.9316262598746935,
+        "switches": 1,
+        "local_idf1": 0.9316,
+        "local_switches": 1,
+        "HOTA": 0.6870665031258372,
+        "AssA": 0.6876658110862914,
+        "DetA": 0.6865568438666388
+      }
+    },
+    {
+      "repeat": 2,
+      "scenario": "nominal_patrol",
+      "seed": 200042,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.9656283566058003,
+        "switches": 0,
+        "local_idf1": 0.9656,
+        "local_switches": 0,
+        "HOTA": 0.7892845722930747,
+        "AssA": 0.7926041871447618,
+        "DetA": 0.7860528886828251
+      },
+      "appearance": {
+        "idf1": 0.9671866594943518,
+        "switches": 0,
+        "local_idf1": 0.9672,
+        "local_switches": 0,
+        "HOTA": 0.7904840915986793,
+        "AssA": 0.7926041871447618,
+        "DetA": 0.7884452078425321
+      }
+    },
+    {
+      "repeat": 2,
+      "scenario": "degraded_clutter_occlusion",
+      "seed": 201337,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.6887931034482758,
+        "switches": 9,
+        "local_idf1": 0.6879,
+        "local_switches": 9,
+        "HOTA": 0.5299711556973342,
+        "AssA": 0.46346754657530925,
+        "DetA": 0.606305296828633
+      },
+      "appearance": {
+        "idf1": 0.7987616099071208,
+        "switches": 6,
+        "local_idf1": 0.797,
+        "local_switches": 11,
+        "HOTA": 0.5968236238087,
+        "AssA": 0.5597669392294357,
+        "DetA": 0.636493662680206
+      }
+    },
+    {
+      "repeat": 2,
+      "scenario": "crossing_reid_stress",
+      "seed": 231415,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.8932461873638344,
+        "switches": 2,
+        "local_idf1": 0.8932,
+        "local_switches": 2,
+        "HOTA": 0.6533520650361863,
+        "AssA": 0.6558172165889556,
+        "DetA": 0.6509137130216424
+      },
+      "appearance": {
+        "idf1": 0.9207613988490483,
+        "switches": 1,
+        "local_idf1": 0.9208,
+        "local_switches": 1,
+        "HOTA": 0.6712820440424894,
+        "AssA": 0.6727383513058891,
+        "DetA": 0.6698591515229397
+      }
+    },
+    {
+      "repeat": 2,
+      "scenario": "dense_swarm_stress",
+      "seed": 202026,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.89431330472103,
+        "switches": 5,
+        "local_idf1": 0.8932,
+        "local_switches": 7,
+        "HOTA": 0.6847506012800245,
+        "AssA": 0.6764257493110651,
+        "DetA": 0.6932484410730615
+      },
+      "appearance": {
+        "idf1": 0.9244107287997833,
+        "switches": 3,
+        "local_idf1": 0.9244,
+        "local_switches": 3,
+        "HOTA": 0.7024180835345821,
+        "AssA": 0.6967373113093038,
+        "DetA": 0.7082374359822373
+      }
+    },
+    {
+      "repeat": 3,
+      "scenario": "nominal_patrol",
+      "seed": 300042,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.9262381454162276,
+        "switches": 1,
+        "local_idf1": 0.9262,
+        "local_switches": 1,
+        "HOTA": 0.7825852572083559,
+        "AssA": 0.7721634092218053,
+        "DetA": 0.7931867488527221
+      },
+      "appearance": {
+        "idf1": 0.9766454352441614,
+        "switches": 0,
+        "local_idf1": 0.9756,
+        "local_switches": 2,
+        "HOTA": 0.8076370013606876,
+        "AssA": 0.8104038340584241,
+        "DetA": 0.8048988074404099
+      }
+    },
+    {
+      "repeat": 3,
+      "scenario": "degraded_clutter_occlusion",
+      "seed": 301337,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.8156182212581344,
+        "switches": 6,
+        "local_idf1": 0.8156,
+        "local_switches": 6,
+        "HOTA": 0.6025676046130469,
+        "AssA": 0.5823598812816946,
+        "DetA": 0.6236275070012632
+      },
+      "appearance": {
+        "idf1": 0.8712087912087912,
+        "switches": 3,
+        "local_idf1": 0.8712,
+        "local_switches": 3,
+        "HOTA": 0.6273613022931472,
+        "AssA": 0.615633878700016,
+        "DetA": 0.6393884230483544
+      }
+    },
+    {
+      "repeat": 3,
+      "scenario": "crossing_reid_stress",
+      "seed": 331415,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.7876379690949228,
+        "switches": 5,
+        "local_idf1": 0.7788,
+        "local_switches": 9,
+        "HOTA": 0.5995307613057456,
+        "AssA": 0.5538530399731921,
+        "DetA": 0.6490953561739513
+      },
+      "appearance": {
+        "idf1": 0.9227353463587922,
+        "switches": 0,
+        "local_idf1": 0.9227,
+        "local_switches": 0,
+        "HOTA": 0.6757330569915556,
+        "AssA": 0.6791369206435653,
+        "DetA": 0.6724069200737111
+      }
+    },
+    {
+      "repeat": 3,
+      "scenario": "dense_swarm_stress",
+      "seed": 302026,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.842471248997058,
+        "switches": 9,
+        "local_idf1": 0.8393,
+        "local_switches": 9,
+        "HOTA": 0.6355088610052413,
+        "AssA": 0.602080994091238,
+        "DetA": 0.6708606024749282
+      },
+      "appearance": {
+        "idf1": 0.9206177187753997,
+        "switches": 1,
+        "local_idf1": 0.9206,
+        "local_switches": 1,
+        "HOTA": 0.6925252791905346,
+        "AssA": 0.6876617096363387,
+        "DetA": 0.6974996044513265
+      }
+    },
+    {
+      "repeat": 4,
+      "scenario": "nominal_patrol",
+      "seed": 400042,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.9324034334763949,
+        "switches": 1,
+        "local_idf1": 0.9324,
+        "local_switches": 1,
+        "HOTA": 0.7687688464952732,
+        "AssA": 0.756969317952951,
+        "DetA": 0.7808558926884036
+      },
+      "appearance": {
+        "idf1": 0.934841141626279,
+        "switches": 1,
+        "local_idf1": 0.9348,
+        "local_switches": 1,
+        "HOTA": 0.7703593844025634,
+        "AssA": 0.7563263746458825,
+        "DetA": 0.7847613026657446
+      }
+    },
+    {
+      "repeat": 4,
+      "scenario": "degraded_clutter_occlusion",
+      "seed": 401337,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.837709857942316,
+        "switches": 3,
+        "local_idf1": 0.8377,
+        "local_switches": 3,
+        "HOTA": 0.6087436778280716,
+        "AssA": 0.599670259597698,
+        "DetA": 0.618045140124159
+      },
+      "appearance": {
+        "idf1": 0.8575209528010587,
+        "switches": 2,
+        "local_idf1": 0.8575,
+        "local_switches": 2,
+        "HOTA": 0.622134544063382,
+        "AssA": 0.6009693297989079,
+        "DetA": 0.6441655517840087
+      }
+    },
+    {
+      "repeat": 4,
+      "scenario": "crossing_reid_stress",
+      "seed": 431415,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.8179419525065963,
+        "switches": 5,
+        "local_idf1": 0.8144,
+        "local_switches": 5,
+        "HOTA": 0.6169695478165229,
+        "AssA": 0.5881717012310614,
+        "DetA": 0.6473139469811013
+      },
+      "appearance": {
+        "idf1": 0.8830357142857143,
+        "switches": 2,
+        "local_idf1": 0.883,
+        "local_switches": 2,
+        "HOTA": 0.653978033748576,
+        "AssA": 0.6458242742371496,
+        "DetA": 0.662385647683109
+      }
+    },
+    {
+      "repeat": 4,
+      "scenario": "dense_swarm_stress",
+      "seed": 402026,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.9226206524669722,
+        "switches": 3,
+        "local_idf1": 0.9226,
+        "local_switches": 3,
+        "HOTA": 0.6926823672990102,
+        "AssA": 0.6905158362104972,
+        "DetA": 0.6948812150123086
+      },
+      "appearance": {
+        "idf1": 0.933188484519283,
+        "switches": 1,
+        "local_idf1": 0.9332,
+        "local_switches": 1,
+        "HOTA": 0.7007905196640215,
+        "AssA": 0.6965414380846218,
+        "DetA": 0.7051066896513456
+      }
+    },
+    {
+      "repeat": 5,
+      "scenario": "nominal_patrol",
+      "seed": 500042,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.9350509930220076,
+        "switches": 2,
+        "local_idf1": 0.9351,
+        "local_switches": 2,
+        "HOTA": 0.7658027644057708,
+        "AssA": 0.7566115373211004,
+        "DetA": 0.7751812897964111
+      },
+      "appearance": {
+        "idf1": 0.9606892837910609,
+        "switches": 1,
+        "local_idf1": 0.9607,
+        "local_switches": 1,
+        "HOTA": 0.7819379487742251,
+        "AssA": 0.7826010547565775,
+        "DetA": 0.7813226754569383
+      }
+    },
+    {
+      "repeat": 5,
+      "scenario": "degraded_clutter_occlusion",
+      "seed": 501337,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.8043196544276457,
+        "switches": 3,
+        "local_idf1": 0.8043,
+        "local_switches": 3,
+        "HOTA": 0.5999794689180145,
+        "AssA": 0.573835614788669,
+        "DetA": 0.6273998770620618
+      },
+      "appearance": {
+        "idf1": 0.8922942206654991,
+        "switches": 1,
+        "local_idf1": 0.8923,
+        "local_switches": 1,
+        "HOTA": 0.636322870541712,
+        "AssA": 0.6264246426612751,
+        "DetA": 0.646417567435638
+      }
+    },
+    {
+      "repeat": 5,
+      "scenario": "crossing_reid_stress",
+      "seed": 531415,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.873202614379085,
+        "switches": 2,
+        "local_idf1": 0.8732,
+        "local_switches": 2,
+        "HOTA": 0.6534334924324878,
+        "AssA": 0.6419741523882861,
+        "DetA": 0.6652823560926122
+      },
+      "appearance": {
+        "idf1": 0.9251760563380281,
+        "switches": 1,
+        "local_idf1": 0.9252,
+        "local_switches": 1,
+        "HOTA": 0.6809172304909663,
+        "AssA": 0.6832523594520588,
+        "DetA": 0.678717131485003
+      }
+    },
+    {
+      "repeat": 5,
+      "scenario": "dense_swarm_stress",
+      "seed": 502026,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.8980032379924446,
+        "switches": 4,
+        "local_idf1": 0.898,
+        "local_switches": 4,
+        "HOTA": 0.6743477359383405,
+        "AssA": 0.6627557977083913,
+        "DetA": 0.686219791493353
+      },
+      "appearance": {
+        "idf1": 0.9401848830886351,
+        "switches": 1,
+        "local_idf1": 0.9402,
+        "local_switches": 1,
+        "HOTA": 0.7007313797238623,
+        "AssA": 0.7020460745291803,
+        "DetA": 0.6994838366022923
+      }
+    },
+    {
+      "repeat": 6,
+      "scenario": "nominal_patrol",
+      "seed": 600042,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.8878048780487805,
+        "switches": 2,
+        "local_idf1": 0.8878,
+        "local_switches": 2,
+        "HOTA": 0.7239881275609382,
+        "AssA": 0.6984423106466393,
+        "DetA": 0.750499522160504
+      },
+      "appearance": {
+        "idf1": 0.9299781181619255,
+        "switches": 1,
+        "local_idf1": 0.93,
+        "local_switches": 1,
+        "HOTA": 0.7546610412152043,
+        "AssA": 0.7443738828606539,
+        "DetA": 0.7651308899929505
+      }
+    },
+    {
+      "repeat": 6,
+      "scenario": "degraded_clutter_occlusion",
+      "seed": 601337,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.8118985126859143,
+        "switches": 5,
+        "local_idf1": 0.8093,
+        "local_switches": 5,
+        "HOTA": 0.5750655440816412,
+        "AssA": 0.548089298953734,
+        "DetA": 0.6033948398861106
+      },
+      "appearance": {
+        "idf1": 0.8679750223015165,
+        "switches": 1,
+        "local_idf1": 0.868,
+        "local_switches": 1,
+        "HOTA": 0.6152253856340403,
+        "AssA": 0.6035170361464591,
+        "DetA": 0.627196908697692
+      }
+    },
+    {
+      "repeat": 6,
+      "scenario": "crossing_reid_stress",
+      "seed": 631415,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.8733011836913634,
+        "switches": 1,
+        "local_idf1": 0.8733,
+        "local_switches": 1,
+        "HOTA": 0.6434623254226025,
+        "AssA": 0.6385481792695458,
+        "DetA": 0.6484463444617663
+      },
+      "appearance": {
+        "idf1": 0.9196626719928983,
+        "switches": 0,
+        "local_idf1": 0.9197,
+        "local_switches": 0,
+        "HOTA": 0.664563798840136,
+        "AssA": 0.6680232579265483,
+        "DetA": 0.6611589852603313
+      }
+    },
+    {
+      "repeat": 6,
+      "scenario": "dense_swarm_stress",
+      "seed": 602026,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.9053365513542505,
+        "switches": 6,
+        "local_idf1": 0.9037,
+        "local_switches": 10,
+        "HOTA": 0.6815778573187475,
+        "AssA": 0.6771476929479835,
+        "DetA": 0.6860886388911985
+      },
+      "appearance": {
+        "idf1": 0.9389519178822259,
+        "switches": 2,
+        "local_idf1": 0.939,
+        "local_switches": 2,
+        "HOTA": 0.6959695129810859,
+        "AssA": 0.6945625171640831,
+        "DetA": 0.6974219886991143
+      }
+    },
+    {
+      "repeat": 7,
+      "scenario": "nominal_patrol",
+      "seed": 700042,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.8983957219251337,
+        "switches": 2,
+        "local_idf1": 0.8984,
+        "local_switches": 2,
+        "HOTA": 0.7606279135314749,
+        "AssA": 0.7308542032227043,
+        "DetA": 0.7917724178285513
+      },
+      "appearance": {
+        "idf1": 0.922418405564473,
+        "switches": 1,
+        "local_idf1": 0.9224,
+        "local_switches": 1,
+        "HOTA": 0.7774056494795267,
+        "AssA": 0.759474240547686,
+        "DetA": 0.795863111099662
+      }
+    },
+    {
+      "repeat": 7,
+      "scenario": "degraded_clutter_occlusion",
+      "seed": 701337,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.8295405753542293,
+        "switches": 3,
+        "local_idf1": 0.8295,
+        "local_switches": 3,
+        "HOTA": 0.6057399173119183,
+        "AssA": 0.5965365045713733,
+        "DetA": 0.615327640414195
+      },
+      "appearance": {
+        "idf1": 0.8675758908930928,
+        "switches": 4,
+        "local_idf1": 0.8676,
+        "local_switches": 4,
+        "HOTA": 0.6279918618903547,
+        "AssA": 0.6172378253088014,
+        "DetA": 0.6391254330756562
+      }
+    },
+    {
+      "repeat": 7,
+      "scenario": "crossing_reid_stress",
+      "seed": 731415,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.8393556813234654,
+        "switches": 3,
+        "local_idf1": 0.8394,
+        "local_switches": 3,
+        "HOTA": 0.627791359247498,
+        "AssA": 0.5980534823984233,
+        "DetA": 0.6590950717010204
+      },
+      "appearance": {
+        "idf1": 0.9328621908127208,
+        "switches": 0,
+        "local_idf1": 0.9329,
+        "local_switches": 0,
+        "HOTA": 0.6817810610438254,
+        "AssA": 0.6840271830657502,
+        "DetA": 0.6796098390679013
+      }
+    },
+    {
+      "repeat": 7,
+      "scenario": "dense_swarm_stress",
+      "seed": 702026,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.8108398175476255,
+        "switches": 5,
+        "local_idf1": 0.8108,
+        "local_switches": 5,
+        "HOTA": 0.6316103611703937,
+        "AssA": 0.6000713765951611,
+        "DetA": 0.6648522643728717
+      },
+      "appearance": {
+        "idf1": 0.8684998638714947,
+        "switches": 6,
+        "local_idf1": 0.8685,
+        "local_switches": 6,
+        "HOTA": 0.6565104256981898,
+        "AssA": 0.6346386545962179,
+        "DetA": 0.6791670572573046
+      }
+    },
+    {
+      "repeat": 8,
+      "scenario": "nominal_patrol",
+      "seed": 800042,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.9013933547695605,
+        "switches": 2,
+        "local_idf1": 0.9014,
+        "local_switches": 2,
+        "HOTA": 0.74527223056701,
+        "AssA": 0.719590707226948,
+        "DetA": 0.7719706166410011
+      },
+      "appearance": {
+        "idf1": 0.9369272237196765,
+        "switches": 1,
+        "local_idf1": 0.9369,
+        "local_switches": 1,
+        "HOTA": 0.7689534263788123,
+        "AssA": 0.755477898255179,
+        "DetA": 0.7827261688407202
+      }
+    },
+    {
+      "repeat": 8,
+      "scenario": "degraded_clutter_occlusion",
+      "seed": 801337,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.7733674775928298,
+        "switches": 7,
+        "local_idf1": 0.7734,
+        "local_switches": 7,
+        "HOTA": 0.5899518074906979,
+        "AssA": 0.5589777254654132,
+        "DetA": 0.6227091569658807
+      },
+      "appearance": {
+        "idf1": 0.8991706678306416,
+        "switches": 2,
+        "local_idf1": 0.8992,
+        "local_switches": 2,
+        "HOTA": 0.6516475093557347,
+        "AssA": 0.6467509672276112,
+        "DetA": 0.6566110397083708
+      }
+    },
+    {
+      "repeat": 8,
+      "scenario": "crossing_reid_stress",
+      "seed": 831415,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.887709991158267,
+        "switches": 6,
+        "local_idf1": 0.8833,
+        "local_switches": 6,
+        "HOTA": 0.6449930717168663,
+        "AssA": 0.6413467316732954,
+        "DetA": 0.6487933715781267
+      },
+      "appearance": {
+        "idf1": 0.9094138543516874,
+        "switches": 1,
+        "local_idf1": 0.9094,
+        "local_switches": 1,
+        "HOTA": 0.6644761734994056,
+        "AssA": 0.6629978938183666,
+        "DetA": 0.6660442431632263
+      }
+    },
+    {
+      "repeat": 8,
+      "scenario": "dense_swarm_stress",
+      "seed": 802026,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.910205169197975,
+        "switches": 2,
+        "local_idf1": 0.9102,
+        "local_switches": 2,
+        "HOTA": 0.6869296689074149,
+        "AssA": 0.6838498969262584,
+        "DetA": 0.6901072367038356
+      },
+      "appearance": {
+        "idf1": 0.9362045760430686,
+        "switches": 1,
+        "local_idf1": 0.9362,
+        "local_switches": 1,
+        "HOTA": 0.6973830958502267,
+        "AssA": 0.6916706874364179,
+        "DetA": 0.7032394483644113
+      }
+    },
+    {
+      "repeat": 9,
+      "scenario": "nominal_patrol",
+      "seed": 900042,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.9281469475958941,
+        "switches": 1,
+        "local_idf1": 0.9281,
+        "local_switches": 1,
+        "HOTA": 0.7573247671412513,
+        "AssA": 0.7449961272147319,
+        "DetA": 0.7699632618866877
+      },
+      "appearance": {
+        "idf1": 0.9561451001624256,
+        "switches": 0,
+        "local_idf1": 0.9561,
+        "local_switches": 0,
+        "HOTA": 0.7732150789173861,
+        "AssA": 0.7749458906726446,
+        "DetA": 0.7715442537846898
+      }
+    },
+    {
+      "repeat": 9,
+      "scenario": "degraded_clutter_occlusion",
+      "seed": 901337,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.8266438941076003,
+        "switches": 2,
+        "local_idf1": 0.8258,
+        "local_switches": 4,
+        "HOTA": 0.5935344473415182,
+        "AssA": 0.5841481086426003,
+        "DetA": 0.60313981539379
+      },
+      "appearance": {
+        "idf1": 0.9075777485764345,
+        "switches": 4,
+        "local_idf1": 0.9076,
+        "local_switches": 4,
+        "HOTA": 0.6360580611215285,
+        "AssA": 0.6407191790837597,
+        "DetA": 0.6314954151806783
+      }
+    },
+    {
+      "repeat": 9,
+      "scenario": "crossing_reid_stress",
+      "seed": 931415,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.9193408499566349,
+        "switches": 0,
+        "local_idf1": 0.9193,
+        "local_switches": 0,
+        "HOTA": 0.676896543515965,
+        "AssA": 0.686113414099387,
+        "DetA": 0.6678470485869995
+      },
+      "appearance": {
+        "idf1": 0.930171277997365,
+        "switches": 0,
+        "local_idf1": 0.9302,
+        "local_switches": 0,
+        "HOTA": 0.6832770588682662,
+        "AssA": 0.6851989387048052,
+        "DetA": 0.6814114454505672
+      }
+    },
+    {
+      "repeat": 9,
+      "scenario": "dense_swarm_stress",
+      "seed": 902026,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.864502280654682,
+        "switches": 4,
+        "local_idf1": 0.8645,
+        "local_switches": 4,
+        "HOTA": 0.6576239136932456,
+        "AssA": 0.6393800051433994,
+        "DetA": 0.6765142562883613
+      },
+      "appearance": {
+        "idf1": 0.9365986394557824,
+        "switches": 1,
+        "local_idf1": 0.9366,
+        "local_switches": 1,
+        "HOTA": 0.6968161584813887,
+        "AssA": 0.6969619259650873,
+        "DetA": 0.6967269017939685
+      }
+    },
+    {
+      "repeat": 10,
+      "scenario": "nominal_patrol",
+      "seed": 1000042,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.9283018867924528,
+        "switches": 1,
+        "local_idf1": 0.9283,
+        "local_switches": 1,
+        "HOTA": 0.7558399507883999,
+        "AssA": 0.745365962195555,
+        "DetA": 0.7665146806750396
+      },
+      "appearance": {
+        "idf1": 0.9313142239048134,
+        "switches": 1,
+        "local_idf1": 0.9313,
+        "local_switches": 1,
+        "HOTA": 0.7579557077822577,
+        "AssA": 0.7461642704326228,
+        "DetA": 0.7699867119396772
+      }
+    },
+    {
+      "repeat": 10,
+      "scenario": "degraded_clutter_occlusion",
+      "seed": 1001337,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.7953063885267275,
+        "switches": 6,
+        "local_idf1": 0.7953,
+        "local_switches": 6,
+        "HOTA": 0.5643243407341921,
+        "AssA": 0.5423252222670205,
+        "DetA": 0.5872374339308067
+      },
+      "appearance": {
+        "idf1": 0.8553682342502218,
+        "switches": 3,
+        "local_idf1": 0.8554,
+        "local_switches": 3,
+        "HOTA": 0.5987162467604706,
+        "AssA": 0.5859157385079614,
+        "DetA": 0.6118244644871345
+      }
+    },
+    {
+      "repeat": 10,
+      "scenario": "crossing_reid_stress",
+      "seed": 1031415,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.8172323759791122,
+        "switches": 3,
+        "local_idf1": 0.8172,
+        "local_switches": 3,
+        "HOTA": 0.6014608328204581,
+        "AssA": 0.5697999546255335,
+        "DetA": 0.6348943692799445
+      },
+      "appearance": {
+        "idf1": 0.9225978647686833,
+        "switches": 0,
+        "local_idf1": 0.9217,
+        "local_switches": 2,
+        "HOTA": 0.6669708562817297,
+        "AssA": 0.6707179030388449,
+        "DetA": 0.6632684679390595
+      }
+    },
+    {
+      "repeat": 10,
+      "scenario": "dense_swarm_stress",
+      "seed": 1002026,
+      "frames": 120,
+      "motion": {
+        "idf1": 0.9151271753681393,
+        "switches": 2,
+        "local_idf1": 0.9141,
+        "local_switches": 6,
+        "HOTA": 0.6888200201550991,
+        "AssA": 0.6888696876987348,
+        "DetA": 0.6888298462796655
+      },
+      "appearance": {
+        "idf1": 0.9257854821235103,
+        "switches": 2,
+        "local_idf1": 0.9258,
+        "local_switches": 2,
+        "HOTA": 0.6961296653903908,
+        "AssA": 0.6887239095373971,
+        "DetA": 0.7036945706820553
+      }
+    }
+  ]
+}
