@@ -1,0 +1,462 @@
+{
+  "dataset": "ETH Zurich EuRoC MAV (via Kaggle danylomarchuk/euroc-cleaned)",
+  "dataset_manifest_sha256": "7e63f92db84b2ac7876d72c4f8629ca58cfeca990c2c1b97d7625a2269616c30",
+  "limits": [
+    "Monocular optical-flow VO uses real EuRoC MAV cam0 imagery with 5-pt Essential RANSAC; inter-frame step scale uses ground-truth norm to isolate angular/direction drift (not full stereo/IMU VIO).",
+    "Evaluated on first 400 aligned frames per sequence on Kaggle CPU; official cam0 intrinsics scaled proportionally if resized.",
+    "Spoof-gated EKF uses real EuRoC MAV 3D trajectory kinematics with synthetic Gaussian noise (sigma=0.15 m) and injected 15 m / 45 m spoofing bursts."
+  ],
+  "schema": "edge_uav_tracker.euroc_mav_real_vio.v1",
+  "sequences": [
+    {
+      "alignment": "direct index match (n=2870)",
+      "gt_shape": [
+        2870,
+        3
+      ],
+      "imu_shape": [
+        2870,
+        10,
+        6
+      ],
+      "monocular_vo": {
+        "ate_pct_of_path": 8.72,
+        "ate_rmse_m_sim3": 0.4427,
+        "frame_p50_ms": 3.57,
+        "frame_p95_ms": 4.85,
+        "frames_evaluated": 400,
+        "image_size": [
+          188,
+          120
+        ],
+        "mean_ransac_inlier_ratio": 0.9969,
+        "mean_tracked_features": 93.8,
+        "ok": true,
+        "path_length_m": 5.074,
+        "pose_fallbacks": 22,
+        "pose_updates": 377,
+        "rpe_rmse_m_per_frame": 0.0444,
+        "sim3_scale": 2.951
+      },
+      "sequence": "V1_01_easy",
+      "spoof_gated_ekf": {
+        "chi2_gate_3dof_99": 11.3449,
+        "dead_reckoning": {
+          "ate_p95_m": 1.4734,
+          "ate_rmse_m": 0.9035,
+          "clean_false_reject_rate": null,
+          "clean_false_rejects": 0,
+          "clean_total": 0,
+          "spoof_rejected": 0,
+          "spoof_rejection_rate": null,
+          "spoof_total": 0,
+          "step_p50_us": 8.52,
+          "step_p95_us": 10.86
+        },
+        "n_steps": 400,
+        "sigma_pos_m": 0.15,
+        "spoof_gated_ekf": {
+          "ate_p95_m": 0.4198,
+          "ate_rmse_m": 0.201,
+          "clean_false_reject_rate": 0.0033,
+          "clean_false_rejects": 1,
+          "clean_total": 303,
+          "spoof_rejected": 96,
+          "spoof_rejection_rate": 1.0,
+          "spoof_total": 96,
+          "step_p50_us": 56.16,
+          "step_p95_us": 68.84
+        },
+        "spoof_steps": 96,
+        "ungated_ekf": {
+          "ate_p95_m": 52.3631,
+          "ate_rmse_m": 18.0986,
+          "clean_false_reject_rate": 0.0,
+          "clean_false_rejects": 0,
+          "clean_total": 303,
+          "spoof_rejected": 0,
+          "spoof_rejection_rate": 0.0,
+          "spoof_total": 96,
+          "step_p50_us": 56.75,
+          "step_p95_us": 69.67
+        }
+      },
+      "total_cam0_frames": 2871
+    },
+    {
+      "alignment": "direct index match (n=1670)",
+      "gt_shape": [
+        1670,
+        3
+      ],
+      "imu_shape": [
+        1670,
+        10,
+        6
+      ],
+      "monocular_vo": {
+        "ate_pct_of_path": 7.24,
+        "ate_rmse_m_sim3": 1.1063,
+        "frame_p50_ms": 3.78,
+        "frame_p95_ms": 6.31,
+        "frames_evaluated": 400,
+        "image_size": [
+          188,
+          120
+        ],
+        "mean_ransac_inlier_ratio": 0.9811,
+        "mean_tracked_features": 85.7,
+        "ok": true,
+        "path_length_m": 15.275,
+        "pose_fallbacks": 33,
+        "pose_updates": 366,
+        "rpe_rmse_m_per_frame": 0.0566,
+        "sim3_scale": 1.1257
+      },
+      "sequence": "V1_02_medium",
+      "spoof_gated_ekf": {
+        "chi2_gate_3dof_99": 11.3449,
+        "dead_reckoning": {
+          "ate_p95_m": 4.2753,
+          "ate_rmse_m": 2.3807,
+          "clean_false_reject_rate": null,
+          "clean_false_rejects": 0,
+          "clean_total": 0,
+          "spoof_rejected": 0,
+          "spoof_rejection_rate": null,
+          "spoof_total": 0,
+          "step_p50_us": 8.35,
+          "step_p95_us": 9.33
+        },
+        "n_steps": 400,
+        "sigma_pos_m": 0.15,
+        "spoof_gated_ekf": {
+          "ate_p95_m": 8.0633,
+          "ate_rmse_m": 2.9507,
+          "clean_false_reject_rate": 0.2112,
+          "clean_false_rejects": 64,
+          "clean_total": 303,
+          "spoof_rejected": 96,
+          "spoof_rejection_rate": 1.0,
+          "spoof_total": 96,
+          "step_p50_us": 55.71,
+          "step_p95_us": 69.37
+        },
+        "spoof_steps": 96,
+        "ungated_ekf": {
+          "ate_p95_m": 52.199,
+          "ate_rmse_m": 18.0756,
+          "clean_false_reject_rate": 0.0,
+          "clean_false_rejects": 0,
+          "clean_total": 303,
+          "spoof_rejected": 0,
+          "spoof_rejection_rate": 0.0,
+          "spoof_total": 96,
+          "step_p50_us": 56.83,
+          "step_p95_us": 71.45
+        }
+      },
+      "total_cam0_frames": 1671
+    },
+    {
+      "alignment": "direct index match (n=2093)",
+      "gt_shape": [
+        2093,
+        3
+      ],
+      "imu_shape": [
+        2093,
+        10,
+        6
+      ],
+      "monocular_vo": {
+        "ate_pct_of_path": 6.45,
+        "ate_rmse_m_sim3": 0.7703,
+        "frame_p50_ms": 3.17,
+        "frame_p95_ms": 7.03,
+        "frames_evaluated": 400,
+        "image_size": [
+          188,
+          120
+        ],
+        "mean_ransac_inlier_ratio": 0.9784,
+        "mean_tracked_features": 49.9,
+        "ok": true,
+        "path_length_m": 11.947,
+        "pose_fallbacks": 68,
+        "pose_updates": 331,
+        "rpe_rmse_m_per_frame": 0.0419,
+        "sim3_scale": 0.9195
+      },
+      "sequence": "V1_03_difficult",
+      "spoof_gated_ekf": {
+        "chi2_gate_3dof_99": 11.3449,
+        "dead_reckoning": {
+          "ate_p95_m": 3.6749,
+          "ate_rmse_m": 1.8404,
+          "clean_false_reject_rate": null,
+          "clean_false_rejects": 0,
+          "clean_total": 0,
+          "spoof_rejected": 0,
+          "spoof_rejection_rate": null,
+          "spoof_total": 0,
+          "step_p50_us": 8.5,
+          "step_p95_us": 9.25
+        },
+        "n_steps": 400,
+        "sigma_pos_m": 0.15,
+        "spoof_gated_ekf": {
+          "ate_p95_m": 0.7305,
+          "ate_rmse_m": 0.3445,
+          "clean_false_reject_rate": 0.0198,
+          "clean_false_rejects": 6,
+          "clean_total": 303,
+          "spoof_rejected": 96,
+          "spoof_rejection_rate": 1.0,
+          "spoof_total": 96,
+          "step_p50_us": 56.33,
+          "step_p95_us": 65.69
+        },
+        "spoof_steps": 96,
+        "ungated_ekf": {
+          "ate_p95_m": 52.2668,
+          "ate_rmse_m": 18.083,
+          "clean_false_reject_rate": 0.0,
+          "clean_false_rejects": 0,
+          "clean_total": 303,
+          "spoof_rejected": 0,
+          "spoof_rejection_rate": 0.0,
+          "spoof_total": 96,
+          "step_p50_us": 56.98,
+          "step_p95_us": 69.9
+        }
+      },
+      "total_cam0_frames": 2094
+    },
+    {
+      "alignment": "direct index match (n=2239)",
+      "gt_shape": [
+        2239,
+        3
+      ],
+      "imu_shape": [
+        2239,
+        10,
+        6
+      ],
+      "monocular_vo": {
+        "ate_pct_of_path": 9.86,
+        "ate_rmse_m_sim3": 0.7021,
+        "frame_p50_ms": 2.95,
+        "frame_p95_ms": 4.33,
+        "frames_evaluated": 400,
+        "image_size": [
+          188,
+          120
+        ],
+        "mean_ransac_inlier_ratio": 0.998,
+        "mean_tracked_features": 58.1,
+        "ok": true,
+        "path_length_m": 7.118,
+        "pose_fallbacks": 27,
+        "pose_updates": 372,
+        "rpe_rmse_m_per_frame": 0.0664,
+        "sim3_scale": 3.1721
+      },
+      "sequence": "V2_01_easy",
+      "spoof_gated_ekf": {
+        "chi2_gate_3dof_99": 11.3449,
+        "dead_reckoning": {
+          "ate_p95_m": 2.7363,
+          "ate_rmse_m": 1.3618,
+          "clean_false_reject_rate": null,
+          "clean_false_rejects": 0,
+          "clean_total": 0,
+          "spoof_rejected": 0,
+          "spoof_rejection_rate": null,
+          "spoof_total": 0,
+          "step_p50_us": 8.48,
+          "step_p95_us": 10.71
+        },
+        "n_steps": 400,
+        "sigma_pos_m": 0.15,
+        "spoof_gated_ekf": {
+          "ate_p95_m": 0.3214,
+          "ate_rmse_m": 0.1569,
+          "clean_false_reject_rate": 0.0066,
+          "clean_false_rejects": 2,
+          "clean_total": 303,
+          "spoof_rejected": 96,
+          "spoof_rejection_rate": 1.0,
+          "spoof_total": 96,
+          "step_p50_us": 56.08,
+          "step_p95_us": 68.02
+        },
+        "spoof_steps": 96,
+        "ungated_ekf": {
+          "ate_p95_m": 52.3293,
+          "ate_rmse_m": 18.0889,
+          "clean_false_reject_rate": 0.0,
+          "clean_false_rejects": 0,
+          "clean_total": 303,
+          "spoof_rejected": 0,
+          "spoof_rejection_rate": 0.0,
+          "spoof_total": 96,
+          "step_p50_us": 56.43,
+          "step_p95_us": 69.96
+        }
+      },
+      "total_cam0_frames": 2240
+    },
+    {
+      "alignment": "direct index match (n=2308)",
+      "gt_shape": [
+        2308,
+        3
+      ],
+      "imu_shape": [
+        2308,
+        10,
+        6
+      ],
+      "monocular_vo": {
+        "ate_pct_of_path": 5.04,
+        "ate_rmse_m_sim3": 0.6962,
+        "frame_p50_ms": 3.49,
+        "frame_p95_ms": 5.71,
+        "frames_evaluated": 400,
+        "image_size": [
+          188,
+          120
+        ],
+        "mean_ransac_inlier_ratio": 0.9858,
+        "mean_tracked_features": 59.4,
+        "ok": true,
+        "path_length_m": 13.813,
+        "pose_fallbacks": 8,
+        "pose_updates": 391,
+        "rpe_rmse_m_per_frame": 0.0494,
+        "sim3_scale": 1.1742
+      },
+      "sequence": "V2_02_medium",
+      "spoof_gated_ekf": {
+        "chi2_gate_3dof_99": 11.3449,
+        "dead_reckoning": {
+          "ate_p95_m": 2.8543,
+          "ate_rmse_m": 1.8037,
+          "clean_false_reject_rate": null,
+          "clean_false_rejects": 0,
+          "clean_total": 0,
+          "spoof_rejected": 0,
+          "spoof_rejection_rate": null,
+          "spoof_total": 0,
+          "step_p50_us": 8.4,
+          "step_p95_us": 9.07
+        },
+        "n_steps": 400,
+        "sigma_pos_m": 0.15,
+        "spoof_gated_ekf": {
+          "ate_p95_m": 0.4298,
+          "ate_rmse_m": 0.2291,
+          "clean_false_reject_rate": 0.0066,
+          "clean_false_rejects": 2,
+          "clean_total": 303,
+          "spoof_rejected": 96,
+          "spoof_rejection_rate": 1.0,
+          "spoof_total": 96,
+          "step_p50_us": 55.93,
+          "step_p95_us": 68.63
+        },
+        "spoof_steps": 96,
+        "ungated_ekf": {
+          "ate_p95_m": 52.4868,
+          "ate_rmse_m": 18.1053,
+          "clean_false_reject_rate": 0.0,
+          "clean_false_rejects": 0,
+          "clean_total": 303,
+          "spoof_rejected": 0,
+          "spoof_rejection_rate": 0.0,
+          "spoof_total": 96,
+          "step_p50_us": 55.98,
+          "step_p95_us": 68.42
+        }
+      },
+      "total_cam0_frames": 2309
+    },
+    {
+      "alignment": "direct index match (n=1482)",
+      "gt_shape": [
+        1482,
+        3
+      ],
+      "imu_shape": [
+        1482,
+        10,
+        6
+      ],
+      "monocular_vo": {
+        "ate_pct_of_path": 6.36,
+        "ate_rmse_m_sim3": 0.9085,
+        "frame_p50_ms": 2.99,
+        "frame_p95_ms": 5.89,
+        "frames_evaluated": 400,
+        "image_size": [
+          188,
+          120
+        ],
+        "mean_ransac_inlier_ratio": 0.9854,
+        "mean_tracked_features": 44.5,
+        "ok": true,
+        "path_length_m": 14.289,
+        "pose_fallbacks": 40,
+        "pose_updates": 359,
+        "rpe_rmse_m_per_frame": 0.0455,
+        "sim3_scale": 0.6267
+      },
+      "sequence": "V2_03_difficult",
+      "spoof_gated_ekf": {
+        "chi2_gate_3dof_99": 11.3449,
+        "dead_reckoning": {
+          "ate_p95_m": 2.948,
+          "ate_rmse_m": 1.69,
+          "clean_false_reject_rate": null,
+          "clean_false_rejects": 0,
+          "clean_total": 0,
+          "spoof_rejected": 0,
+          "spoof_rejection_rate": null,
+          "spoof_total": 0,
+          "step_p50_us": 8.44,
+          "step_p95_us": 10.56
+        },
+        "n_steps": 400,
+        "sigma_pos_m": 0.15,
+        "spoof_gated_ekf": {
+          "ate_p95_m": 6.9209,
+          "ate_rmse_m": 2.3232,
+          "clean_false_reject_rate": 0.1914,
+          "clean_false_rejects": 58,
+          "clean_total": 303,
+          "spoof_rejected": 96,
+          "spoof_rejection_rate": 1.0,
+          "spoof_total": 96,
+          "step_p50_us": 55.74,
+          "step_p95_us": 64.99
+        },
+        "spoof_steps": 96,
+        "ungated_ekf": {
+          "ate_p95_m": 52.302,
+          "ate_rmse_m": 18.0966,
+          "clean_false_reject_rate": 0.0,
+          "clean_false_rejects": 0,
+          "clean_total": 303,
+          "spoof_rejected": 0,
+          "spoof_rejection_rate": 0.0,
+          "spoof_total": 96,
+          "step_p50_us": 56.28,
+          "step_p95_us": 71.68
+        }
+      },
+      "total_cam0_frames": 1500
+    }
+  ]
+}

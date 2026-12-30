@@ -176,6 +176,26 @@ c++ -std=c++17 -O3 -Wall -Wextra -Werror cpp/bench_vio_ekf.cpp -o /tmp/bench_vio
 /tmp/bench_vio_ekf --out results/cpp_vio_ekf_receipt.json
 ```
 
+## Real ETH Zurich EuRoC MAV VIO & Spoof-Gated EKF
+
+Evaluated **6 real Vicon-room sequences** (`2,400` real grayscale MAV frames, `400` frames/sequence) from **ETH Zurich EuRoC MAV** (`danylomarchuk/euroc-cleaned`, `dataset_manifest_sha256: 7e63f92db84b2ac7...`) via [`scripts/kaggle_euroc_vio_bench.py`](scripts/kaggle_euroc_vio_bench.py). Raw receipt: [`results/euroc_mav_real_vio_receipt.json`](results/euroc_mav_real_vio_receipt.json).
+
+- **Monocular optical-flow VO:** Shi-Tomasi + PyrLK + 5-point Essential RANSAC (`cam0` intrinsics scaled proportionally from `752×480` to `188×120`), Sim(3) Umeyama-aligned against Vicon ground truth (inter-frame step norm scaled from GT to isolate angular/direction drift).
+- **Spoof-gated 6-state Joseph-form EKF:** real EuRoC 3D MAV kinematics with `σ_p = 0.15 m` noise and 4 injected `15 m` / `45 m` spoofing bursts (`96/400` spoofed steps), comparing Dead-Reckoning vs. Ungated EKF vs. static 3-DoF 99% `χ²` gate (`11.3449`).
+
+| Sequence | Path (m) | RANSAC inliers | VO ATE (m, %) | VO RPE (m) | VO p50 (ms) | DR ATE (m) | Ungated EKF (m) | Gated EKF (m) | Spoof rej. | Clean FP |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `V1_01_easy` | `5.07` | `99.69%` | `0.443` (`8.7%`) | `0.044` | `3.57` | `0.903` | `18.099` | **`0.201`** | `100.0%` | `0.33%` |
+| `V1_02_medium` | `15.28` | `98.11%` | `1.106` (`7.2%`) | `0.057` | `3.78` | `2.381` | `18.076` | `2.951` | `100.0%` | **`21.12%`** |
+| `V1_03_difficult` | `11.95` | `97.84%` | `0.770` (`6.5%`) | `0.042` | `3.17` | `1.840` | `18.083` | **`0.344`** | `100.0%` | `1.98%` |
+| `V2_01_easy` | `7.12` | `99.80%` | `0.702` (`9.9%`) | `0.066` | `2.95` | `1.362` | `18.089` | **`0.157`** | `100.0%` | `0.66%` |
+| `V2_02_medium` | `13.81` | `98.58%` | `0.696` (`5.0%`) | `0.049` | `3.49` | `1.804` | `18.105` | **`0.229`** | `100.0%` | `0.66%` |
+| `V2_03_difficult` | `14.29` | `98.54%` | `0.909` (`6.4%`) | `0.046` | `2.99` | `1.690` | `18.097` | `2.323` | `100.0%` | **`19.14%`** |
+
+**Key robotics finding:** the static `χ²` gate rejects **`100.0%`** of spoofed bursts on all 6 real flights (`18.1 m → 0.16–0.34 m` ATE on 4/6 flights), **but** falsely rejects **`19.1–21.1%`** of clean updates during aggressive accelerations (`V1_02_medium`, `V2_03_difficult`), degrading gated ATE above dead-reckoning on `V1_02_medium` (`2.95 m` vs `2.38 m`) and `V2_03_difficult` (`2.32 m` vs `1.69 m`). This directly motivates IMU-aided prediction or adaptive process noise `q_a` rather than a fixed constant-velocity gate.
+
+*Scope limits:* `188×120` downsampled `cam0` images from the cleaned mirror; first 400 frames per sequence on CPU; VO step magnitude uses GT norm (not full stereo/IMU VIO); spoof bursts are synthetically injected over real MAV trajectories.
+
 ## Quick start
 
 ```bash
@@ -186,4 +206,4 @@ python -m edge_uav_tracker.benchmark --out results/bench_receipt.json
 cd rust && cargo test --release && cargo run --release
 ```
 
-All scenarios and receipts are 100% synthetic and CPU-only (no external datasets, weights, or API keys).
+Tracking microbenchmarks and C++17/Rust receipts are synthetic and CPU-only; the 3D replay uses KITTI sequence `0000` and the real VIO/EKF benchmark above uses ETH Zurich EuRoC MAV (`6` sequences).
