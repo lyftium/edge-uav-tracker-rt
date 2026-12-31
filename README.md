@@ -196,6 +196,25 @@ Evaluated **6 real Vicon-room sequences** (`2,400` real grayscale MAV frames, `4
 
 *Scope limits:* `188×120` downsampled `cam0` images from the cleaned mirror; first 400 frames per sequence on CPU; VO step magnitude uses GT norm (not full stereo/IMU VIO); spoof bursts are synthetically injected over real MAV trajectories.
 
+### Innovation-Adaptive Q-Scaled C++17 EKF Ablation
+
+To address the static-gate false-reject failure mode seen on aggressive EuRoC maneuvers (`V1_02_medium`, `V2_03_difficult`), `cpp/vio_ekf_core.hpp` adds a zero-allocation two-band innovation-adaptive Joseph-form GNSS gate (`update_gnss_adaptive`, `predict_adaptive`). Hard spoofing (`d² > 64.0`) freezes covariance inflation immediately so spoof bursts cannot poison `Q`, while moderate maneuver innovations (`5.5 < d² <= 64.0`) adapt `σ_a` smoothly within `[0.80, 8.00]` before re-evaluating the `χ² = 11.345` gate.
+
+Measured receipt ([`results/cpp_adaptive_ekf_ablation.json`](results/cpp_adaptive_ekf_ablation.json), `seed=20261230`, `600` steps @ `20 Hz`, `3` unmodeled high-jerk maneuver bursts of `5.5–7.2 m/s²`, `4` GNSS spoof bursts of `15 m` / `45 m`, `c++17 -O3 -Wall -Wextra -Werror`):
+
+| Filter | Pos RMSE (m) | Spoof Rej. (`/160`) | Clean FP (`/440`) | Maneuver FP | CPU p50 / p95 / p99 |
+|---|---:|---:|---:|---:|---:|
+| `ungated_ekf` | `20.5363` | `0/160` (`0.0%`) | `0/440` (`0.00%`) | `0` | — |
+| `static_chi2_ekf` | `348.6484` | `160/160` (`100.0%`) | `368/440` (`83.64%`) | `166` | `0.125 / 0.208 / 0.250 µs` |
+| **`adaptive_q_ekf`** | **`0.7126`** | **`160/160` (`100.0%`)** | **`4/440` (`0.91%`)** | **`4`** | **`0.166 / 0.250 / 0.292 µs`** |
+
+*Scope limits:* Synthetic 20 Hz trajectory with unmodeled acceleration bursts (no IMU feed) and step spoof jumps (`15 m`/`45 m`); small gradual spoof ramps below `spoof_d2_high` require multi-hypothesis tracking or IMU preintegration.
+
+```bash
+c++ -std=c++17 -O3 -Wall -Wextra -Werror cpp/bench_adaptive_ekf.cpp -o /tmp/bench_adaptive_ekf
+/tmp/bench_adaptive_ekf --out results/cpp_adaptive_ekf_ablation.json
+```
+
 ## Quick start
 
 ```bash

@@ -50,3 +50,5 @@ jobs:
         run: |
           g++ -std=c++17 -O3 -Wall -Wextra -Werror cpp/bench_vio_ekf.cpp -o /tmp/bench_vio_ekf
           /tmp/bench_vio_ekf --out results/ci_cpp_vio_ekf_receipt.json
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror cpp/bench_adaptive_ekf.cpp -o /tmp/bench_adaptive_ekf
+          /tmp/bench_adaptive_ekf --out results/ci_cpp_adaptive_ekf_ablation.json

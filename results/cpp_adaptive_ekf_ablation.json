@@ -1,0 +1,51 @@
+{
+  "benchmark": "cpp17_adaptive_q_ekf_ablation",
+  "seed": 20261230,
+  "total_steps": 600,
+  "dt_s": 0.0500,
+  "spoof_steps": 160,
+  "clean_steps": 440,
+  "maneuver_steps": 180,
+  "config": {
+    "base_sigma_a": 0.8000,
+    "max_sigma_a": 8.0000,
+    "maneuver_d2_low": 5.5000,
+    "spoof_d2_high": 64.0000,
+    "chi2_gate": 11.3450
+  },
+  "filters": {
+    "ungated_ekf": {
+      "position_rmse_m": 20.5363,
+      "spoof_rejected": 0,
+      "spoof_rejection_rate": 0.0000,
+      "clean_false_rejects": 0,
+      "clean_fp_rate": 0.0000
+    },
+    "static_chi2_ekf": {
+      "position_rmse_m": 348.6484,
+      "spoof_rejected": 160,
+      "spoof_rejection_rate": 1.0000,
+      "clean_false_rejects": 368,
+      "clean_fp_rate": 0.8364,
+      "maneuver_false_rejects": 166,
+      "latency_p50_us": 0.1250,
+      "latency_p95_us": 0.2080,
+      "latency_p99_us": 0.2500
+    },
+    "adaptive_q_ekf": {
+      "position_rmse_m": 0.7126,
+      "spoof_rejected": 160,
+      "spoof_rejection_rate": 1.0000,
+      "clean_false_rejects": 4,
+      "clean_fp_rate": 0.0091,
+      "maneuver_false_rejects": 4,
+      "latency_p50_us": 0.1660,
+      "latency_p95_us": 0.2500,
+      "latency_p99_us": 0.2920
+    }
+  },
+  "limitations": [
+    "Synthetic 20 Hz trajectory with unmodeled lateral/vertical acceleration bursts (no IMU feed) and 15 m / 45 m spoof jumps; not flight hardware.",
+    "Small gradual spoof ramps (< spoof_d2_high) require multi-hypothesis or IMU-aided preintegration to prevent slow drift."
+  ]
+}

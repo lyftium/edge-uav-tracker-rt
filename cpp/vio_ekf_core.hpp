@@ -115,6 +115,23 @@ struct GnssUpdateResult {
   double mahalanobis_d2{0.0};
 };
 
+struct AdaptiveGateConfig {
+  double base_sigma_a{0.35};
+  double max_sigma_a{4.5};
+  double maneuver_d2_low{6.25};
+  double spoof_d2_high{36.0};
+  double inflate_gain{0.45};
+  double decay_beta{0.90};
+  double chi2_gate{11.345};
+};
+
+struct AdaptiveGnssResult {
+  bool accepted{false};
+  double mahalanobis_d2{0.0};
+  double effective_sigma_a{0.35};
+  bool maneuver_inflated{false};
+};
+
 // Zero-allocation 6-state constant-velocity EKF: [px, py, pz, vx, vy, vz].
 // Uses Joseph-form covariance updates and a 3-DOF chi-squared GNSS spoof gate.
 class SpoofGatedEkf6 {
@@ -133,6 +150,7 @@ class SpoofGatedEkf6 {
     }
     gnss_accepted_ = 0;
     gnss_rejected_ = 0;
+    adaptive_sigma_a_ = 0.35;
   }
 
   void set_state(const Vec6& x) noexcept { x_ = x; }
@@ -141,6 +159,11 @@ class SpoofGatedEkf6 {
   const Mat6& covariance() const noexcept { return P_; }
   std::uint64_t gnss_accepted() const noexcept { return gnss_accepted_; }
   std::uint64_t gnss_rejected() const noexcept { return gnss_rejected_; }
+  double adaptive_sigma_a() const noexcept { return adaptive_sigma_a_; }
+
+  void predict_adaptive(double ax, double ay, double az, double dt) noexcept {
+    predict(ax, ay, az, dt, adaptive_sigma_a_);
+  }
 
   void predict(double ax, double ay, double az, double dt, double sigma_a) noexcept {
     const double dt2 = dt * dt;
@@ -315,6 +338,134 @@ class SpoofGatedEkf6 {
     return {true, d2};
   }
 
+  // Two-band innovation-adaptive process-noise (Q-scaled) Joseph-form GNSS gate.
+  // Freezes covariance on hard spoofing (> spoof_d2_high) while adapting sigma_a
+  // smoothly inside the moderate maneuver band (maneuver_d2_low < d2 <= spoof_d2_high).
+  AdaptiveGnssResult update_gnss_adaptive(
+      double gx,
+      double gy,
+      double gz,
+      double sigma_pos,
+      const AdaptiveGateConfig& cfg = {}) noexcept {
+    const std::array<double, 3> innov = {gx - x_[0], gy - x_[1], gz - x_[2]};
+    const double r_var = sigma_pos * sigma_pos;
+
+    auto compute_d2 = [&](const Mat6& cov,
+                          std::array<std::array<double, 3>, 3>& S_inv_out,
+                          double& d2_out) noexcept -> bool {
+      std::array<std::array<double, 3>, 3> S{};
+      for (int i = 0; i < 3; ++i) {
+        for (int j = 0; j < 3; ++j) {
+          S[i][j] = cov[i][j] + (i == j ? r_var : 0.0);
+        }
+      }
+      if (!invert_3x3(S, S_inv_out)) {
+        return false;
+      }
+      double sum = 0.0;
+      for (int i = 0; i < 3; ++i) {
+        double s_row = 0.0;
+        for (int j = 0; j < 3; ++j) {
+          s_row += S_inv_out[i][j] * innov[j];
+        }
+        sum += innov[i] * s_row;
+      }
+      d2_out = sum;
+      return std::isfinite(d2_out);
+    };
+
+    std::array<std::array<double, 3>, 3> S_inv{};
+    double d2 = 0.0;
+    if (!compute_d2(P_, S_inv, d2)) {
+      ++gnss_rejected_;
+      return {false, 0.0, adaptive_sigma_a_, false};
+    }
+
+    // Hard-spoof band: reject immediately without inflating Q (prevents spoof poisoning).
+    if (d2 > cfg.spoof_d2_high) {
+      ++gnss_rejected_;
+      return {false, d2, adaptive_sigma_a_, false};
+    }
+
+    bool inflated = false;
+    if (d2 > cfg.maneuver_d2_low) {
+      inflated = true;
+      adaptive_sigma_a_ = std::min(
+          cfg.max_sigma_a,
+          adaptive_sigma_a_ + cfg.inflate_gain * std::sqrt(d2));
+      if (d2 > cfg.chi2_gate) {
+        // Bounded one-step process-uncertainty expansion for unmodeled high-jerk maneuver.
+        const double extra_pos = 0.12 * (d2 / cfg.chi2_gate);
+        const double extra_vel = 0.65 * (d2 / cfg.chi2_gate);
+        Mat6 candP = P_;
+        for (int i = 0; i < 3; ++i) {
+          candP[i][i] += extra_pos;
+          candP[i + 3][i + 3] += extra_vel;
+        }
+        std::array<std::array<double, 3>, 3> cand_S_inv{};
+        double cand_d2 = 0.0;
+        if (compute_d2(candP, cand_S_inv, cand_d2) && cand_d2 <= cfg.chi2_gate) {
+          P_ = candP;
+          S_inv = cand_S_inv;
+          d2 = cand_d2;
+        }
+      }
+    } else {
+      adaptive_sigma_a_ = std::max(
+          cfg.base_sigma_a,
+          cfg.base_sigma_a + cfg.decay_beta * (adaptive_sigma_a_ - cfg.base_sigma_a));
+    }
+
+    if (d2 > cfg.chi2_gate) {
+      ++gnss_rejected_;
+      return {false, d2, adaptive_sigma_a_, inflated};
+    }
+
+    // K = P[:, 0:3] * S_inv (6x3)
+    std::array<std::array<double, 3>, 6> K{};
+    for (int i = 0; i < 6; ++i) {
+      for (int j = 0; j < 3; ++j) {
+        K[i][j] = P_[i][0] * S_inv[0][j] + P_[i][1] * S_inv[1][j] + P_[i][2] * S_inv[2][j];
+      }
+    }
+    for (int i = 0; i < 6; ++i) {
+      x_[i] += K[i][0] * innov[0] + K[i][1] * innov[1] + K[i][2] * innov[2];
+    }
+
+    Mat6 A{};
+    for (int i = 0; i < 6; ++i) {
+      for (int j = 0; j < 6; ++j) {
+        A[i][j] = (i == j ? 1.0 : 0.0) - (j < 3 ? K[i][j] : 0.0);
+      }
+    }
+    Mat6 AP{};
+    for (int i = 0; i < 6; ++i) {
+      for (int j = 0; j < 6; ++j) {
+        double sum = 0.0;
+        for (int k = 0; k < 6; ++k) {
+          sum += A[i][k] * P_[k][j];
+        }
+        AP[i][j] = sum;
+      }
+    }
+    Mat6 nextP{};
+    for (int i = 0; i < 6; ++i) {
+      for (int j = 0; j < 6; ++j) {
+        double sum = 0.0;
+        for (int k = 0; k < 6; ++k) {
+          sum += AP[i][k] * A[j][k];
+        }
+        const double krk =
+            r_var * (K[i][0] * K[j][0] + K[i][1] * K[j][1] + K[i][2] * K[j][2]);
+        nextP[i][j] = sum + krk;
+      }
+    }
+    symmetrize(nextP);
+    P_ = nextP;
+    ++gnss_accepted_;
+    return {true, d2, adaptive_sigma_a_, inflated};
+  }
+
  private:
   static void symmetrize(Mat6& m) noexcept {
     for (int i = 0; i < 6; ++i) {
@@ -353,6 +504,7 @@ class SpoofGatedEkf6 {
   Mat6 P_{};
   std::uint64_t gnss_accepted_{0};
   std::uint64_t gnss_rejected_{0};
+  double adaptive_sigma_a_{0.35};
 };
 
 }  // namespace edge_vio
